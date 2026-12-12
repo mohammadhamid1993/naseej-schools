@@ -1,5 +1,6 @@
 import { authenticateRequest } from './lib/auth';
 import { writeAuditLog } from './lib/audit';
+import { ensureDatabaseSchema } from './lib/schema';
 import { handleAcademicRoutes } from './routes/academics';
 import { handleAuthRoutes } from './routes/auth';
 import { handleCommunicationRoutes } from './routes/communications';
@@ -82,13 +83,19 @@ export default {
 
     if (url.pathname === '/api/health' && request.method === 'GET') {
       let dbOk = false;
+      let schemaOk = false;
       let bucketOk = false;
       let kvOk = false;
       try {
         const row = await env.DB.prepare('SELECT 1 as ok').first<{ ok: number }>();
         dbOk = row?.ok === 1;
+        if (dbOk) {
+          await ensureDatabaseSchema(env.DB);
+          schemaOk = true;
+        }
       } catch {
         dbOk = false;
+        schemaOk = false;
       }
       try {
         await env.BUCKET.list({ prefix: 'health-check/' });
@@ -107,17 +114,19 @@ export default {
       return withCorsHeaders(
         jsonResponse(
           {
-            ok: dbOk && bucketOk,
+            ok: dbOk && schemaOk && bucketOk,
             instanceCode: env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
             bindings: { DB: dbOk, BUCKET: bucketOk, KV: kvOk },
+            schemaReady: schemaOk,
           },
-          dbOk && bucketOk ? 200 : 503
+          dbOk && schemaOk && bucketOk ? 200 : 503
         ),
         allowedOrigin
       );
     }
 
     try {
+      await ensureDatabaseSchema(env.DB);
       const user = await authenticateRequest(request, env);
       const allowedWhileMustChange = new Set([
         '/api/auth/me',
@@ -173,6 +182,7 @@ export default {
   },
 
   async scheduled(_event: unknown, env: WorkerEnv): Promise<void> {
+    await ensureDatabaseSchema(env.DB);
     const snap = await runBackupSnapshot(env, 'scheduled_daily', 'النظام التلقائي اليومي');
     await writeAuditLog(env.DB, {
       userId: null,

@@ -12,6 +12,7 @@ export function AuthView() {
     useApp();
 
   const [checking, setChecking] = useState(true);
+  const [bootstrapError, setBootstrapError] = useState('');
   const [needsSetup, setNeedsSetup] = useState(false);
   const [schoolInfo, setSchoolInfo] = useState<SchoolConfig | null>(null);
 
@@ -39,20 +40,27 @@ export function AuthView() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  useEffect(() => {
+  const loadBootstrapStatus = () => {
+    setChecking(true);
+    setBootstrapError('');
+    setErrorMsg('');
     apiFetch<{ needsSetup: boolean; school: SchoolConfig | null }>('/api/auth/bootstrap-status')
       .then((res) => {
         setNeedsSetup(Boolean(res?.needsSetup));
         setSchoolInfo(res?.school ?? null);
       })
       .catch((err) => {
-        setErrorMsg(
+        setBootstrapError(
           err instanceof ApiError
             ? err.message
             : 'تعذر الاتصال بخادم المدرسة (/api/auth/bootstrap-status)'
         );
       })
       .finally(() => setChecking(false));
+  };
+
+  useEffect(() => {
+    loadBootstrapStatus();
   }, []);
 
   async function handleBootstrapAdmin(e: React.FormEvent) {
@@ -276,6 +284,22 @@ export function AuthView() {
               <div className="h-7 w-48 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
               <div className="h-11 w-full bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
               <div className="h-11 w-full bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
+            </div>
+          ) : bootstrapError ? (
+            <div className="space-y-4">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                تعذر التحقق من جاهزية النظام
+              </h1>
+              <div className="p-3.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
+                {bootstrapError}
+              </div>
+              <button
+                type="button"
+                onClick={loadBootstrapStatus}
+                className="w-full py-2.5 px-4 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold transition-colors"
+              >
+                إعادة المحاولة
+              </button>
             </div>
           ) : needsSetup ? (
             <div>
