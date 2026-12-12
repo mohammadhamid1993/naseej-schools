@@ -9,7 +9,7 @@ import {
   hashSessionToken,
   verifyPassword,
 } from '../lib/crypto';
-import { errorResponse, jsonResponse, type RequestContext } from '../types';
+import { errorResponse, jsonResponse, methodNotAllowedResponse, type RequestContext } from '../types';
 
 function formatWhatsAppE164(phone: string): string {
   let digits = phone.replace(/\D/g, '');
@@ -720,6 +720,22 @@ export async function handleAuthRoutes(
     });
 
     return jsonResponse({ ok: true });
+  }
+
+  const authMethodMap: Record<string, string[]> = {
+    '/api/auth/bootstrap-status': ['GET'],
+    '/api/auth/bootstrap-admin': ['POST'],
+    '/api/auth/login': ['POST'],
+    '/api/auth/verify-reset-code': ['POST'],
+    '/api/auth/logout': ['POST'],
+    '/api/auth/me': ['GET'],
+    '/api/auth/change-password': ['POST'],
+    '/api/auth/request-password-reset': ['POST'],
+    '/api/users': ['GET', 'POST'],
+    '/api/password-resets': ['GET'],
+  };
+  if (authMethodMap[path]) {
+    return methodNotAllowedResponse(authMethodMap[path]);
   }
 
   return null;

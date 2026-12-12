@@ -10,12 +10,74 @@ import { handleStaffRoutes } from './routes/staff';
 import { handleStudentRoutes } from './routes/students';
 import { errorResponse, type WorkerEnv } from './types';
 
+function resolveAllowedCorsOrigin(request: Request, url: URL, env: WorkerEnv): string | null {
+  const origin = request.headers.get('Origin');
+  if (!origin) return null;
+  if (origin === url.origin) return origin;
+
+  try {
+    const parsed = new URL(origin);
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      return origin;
+    }
+  } catch {
+    return null;
+  }
+
+  const configured = (env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (configured.includes(origin)) {
+    return origin;
+  }
+  return null;
+}
+
+function withCorsHeaders(response: Response, allowedOrigin: string | null): Response {
+  if (!allowedOrigin) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', allowedOrigin);
+  headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  headers.set('Vary', 'Origin');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    const url = new URL(request.url);
+    const rawUrl = new URL(request.url);
+    const normalizedPathname =
+      !rawUrl.pathname.startsWith('/api/files/') && rawUrl.pathname.length > 1 && rawUrl.pathname.endsWith('/')
+        ? rawUrl.pathname.slice(0, -1)
+        : rawUrl.pathname;
+    const url = new URL(rawUrl.toString());
+    url.pathname = normalizedPathname;
+
+    const allowedOrigin = resolveAllowedCorsOrigin(request, url, env);
+
+    // Non-API requests are served via Cloudflare Worker Static Assets when configured
+    if (!url.pathname.startsWith('/api/') && url.pathname !== '/api') {
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
+      return errorResponse('المسار المطلوب غير موجود', 'Route not found', 404);
+    }
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204 });
+      const headers = new Headers();
+      if (allowedOrigin) {
+        headers.set('Access-Control-Allow-Origin', allowedOrigin);
+        headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        headers.set('Access-Control-Max-Age', '86400');
+        headers.set('Vary', 'Origin');
+      }
+      return new Response(null, { status: 204, headers });
     }
 
     try {
@@ -25,14 +87,19 @@ export default {
         '/api/auth/change-password',
         '/api/auth/logout',
         '/api/auth/bootstrap-status',
+        '/api/auth/bootstrap-admin',
         '/api/auth/login',
         '/api/auth/verify-reset-code',
+        '/api/auth/request-password-reset',
       ]);
       if (user && user.mustChangePassword === 1 && !allowedWhileMustChange.has(url.pathname)) {
-        return errorResponse(
-          'يجب تعيين كلمة مرور جديدة قبل متابعة استخدام النظام',
-          'Password change required before accessing resources',
-          403
+        return withCorsHeaders(
+          errorResponse(
+            'يجب تعيين كلمة مرور جديدة قبل متابعة استخدام النظام',
+            'Password change required before accessing resources',
+            403
+          ),
+          allowedOrigin
         );
       }
 
@@ -51,14 +118,20 @@ export default {
 
       for (const handler of handlers) {
         const res = await handler(request, url, ctx);
-        if (res) return res;
+        if (res) return withCorsHeaders(res, allowedOrigin);
       }
 
-      return errorResponse('المسار المطلوب غير موجود', 'API endpoint not found', 404);
+      return withCorsHeaders(
+        errorResponse('المسار المطلوب غير موجود', 'API endpoint not found', 404),
+        allowedOrigin
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unexpected server error';
       console.error('Worker Error:', msg);
-      return errorResponse('حدث خطأ داخلي في الخادم', 'Internal server error', 500);
+      return withCorsHeaders(
+        errorResponse('حدث خطأ داخلي في الخادم', 'Internal server error', 500),
+        allowedOrigin
+      );
     }
   },
 

@@ -11,8 +11,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "worker:dev": "npx wrangler dev -c worker/wrangler.toml",
-    "worker:deploy": "npx wrangler deploy -c worker/wrangler.toml",
-    "worker:migrate": "npx wrangler d1 migrations apply naseej-al-mumayizeen-db --local -c worker/wrangler.toml"
+    "worker:deploy": "npm run build && npx wrangler deploy -c worker/wrangler.toml",
+    "worker:migrate": "npx wrangler d1 migrations apply naseej-schools --local -c worker/wrangler.toml"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

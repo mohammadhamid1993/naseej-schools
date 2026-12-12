@@ -42,10 +42,16 @@ export function AuthView() {
   useEffect(() => {
     apiFetch<{ needsSetup: boolean; school: SchoolConfig | null }>('/api/auth/bootstrap-status')
       .then((res) => {
-        setNeedsSetup(res.needsSetup);
-        setSchoolInfo(res.school);
+        setNeedsSetup(Boolean(res?.needsSetup));
+        setSchoolInfo(res?.school ?? null);
       })
-      .catch(() => {})
+      .catch((err) => {
+        setErrorMsg(
+          err instanceof ApiError
+            ? err.message
+            : 'تعذر الاتصال بخادم المدرسة (/api/auth/bootstrap-status)'
+        );
+      })
       .finally(() => setChecking(false));
   }, []);
 

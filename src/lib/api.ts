@@ -18,6 +18,16 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL = ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL || '').replace(
+  /\/+$/,
+  ''
+);
+
+export function resolveApiUrl(path: string): string {
+  if (!API_BASE_URL || !path.startsWith('/api')) return path;
+  return `${API_BASE_URL}${path}`;
+}
+
 export async function apiFetch<T = unknown>(
   path: string,
   options: RequestInit = {}
@@ -30,7 +40,7 @@ export async function apiFetch<T = unknown>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(resolveApiUrl(path), { ...options, headers });
   const contentType = res.headers.get('Content-Type') || '';
   if (contentType.includes('application/json')) {
     const data = await res.json();
@@ -41,8 +51,24 @@ export async function apiFetch<T = unknown>(
   }
 
   if (!res.ok) {
+    if (res.status === 405) {
+      throw new ApiError(
+        'تعذر تنفيذ الطلب (HTTP 405): مسار /api/* لم يصل إلى Cloudflare Worker. تأكد من نشر الـ Worker أو ربط خدمة API_WORKER في Pages.',
+        405,
+        'HTTP 405 Method Not Allowed'
+      );
+    }
     throw new ApiError(`HTTP ${res.status}`, res.status);
   }
+
+  if (path.startsWith('/api/') && contentType.includes('text/html')) {
+    throw new ApiError(
+      'تعذر الوصول إلى واجهة برمجة التطبيقات (/api/*): أعاد الخادم صفحة HTML بدلاً من JSON.',
+      502,
+      'Unexpected HTML response for API route'
+    );
+  }
+
   return (await res.text()) as unknown as T;
 }
 
@@ -71,7 +97,7 @@ export async function uploadFileToR2(
 export async function fetchProtectedBlobUrl(url: string): Promise<string> {
   const headers = new Headers();
   if (authToken) headers.set('Authorization', `Bearer ${authToken}`);
-  const res = await fetch(url, { headers });
+  const res = await fetch(resolveApiUrl(url), { headers });
   if (!res.ok) throw new Error('Failed to load file');
   const blob = await res.blob();
   return URL.createObjectURL(blob);

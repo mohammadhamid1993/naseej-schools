@@ -31,12 +31,18 @@ export interface R2Bucket {
   list(options?: { prefix?: string }): Promise<{ objects: Array<{ key: string; size: number }> }>;
 }
 
+export interface AssetsFetcher {
+  fetch(request: Request): Promise<Response>;
+}
+
 export interface WorkerEnv {
   DB: D1Database;
   BUCKET: R2Bucket;
+  ASSETS?: AssetsFetcher;
   SESSION_SECRET?: string;
   SCHOOL_INSTANCE_CODE?: string;
   BACKUP_ENCRYPTION_KEY?: string;
+  ALLOWED_ORIGINS?: string;
 }
 
 export interface RequestContext {
@@ -44,12 +50,13 @@ export interface RequestContext {
   user: AuthUser | null;
 }
 
-export function jsonResponse(data: unknown, status = 200): Response {
+export function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     },
   });
 }
@@ -57,3 +64,15 @@ export function jsonResponse(data: unknown, status = 200): Response {
 export function errorResponse(messageAr: string, messageEn: string, status = 400): Response {
   return jsonResponse({ error: messageAr, errorEn: messageEn }, status);
 }
+
+export function methodNotAllowedResponse(allowedMethods: string[]): Response {
+  return jsonResponse(
+    {
+      error: `طريقة الطلب غير مدعومة لهذا المسار. الطرق المسموحة: ${allowedMethods.join(', ')}`,
+      errorEn: `Method not allowed. Allowed: ${allowedMethods.join(', ')}`,
+    },
+    405,
+    { Allow: allowedMethods.join(', ') }
+  );
+}
+
