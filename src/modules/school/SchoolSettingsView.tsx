@@ -45,7 +45,7 @@ export function SchoolSettingsView() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const uploaded = await uploadFileToR2(file);
+      const uploaded = await uploadFileToR2(file, { category: 'school_branding' });
       setForm((prev) => ({ ...prev, logoUrl: uploaded.url }));
       showToast('success', 'تم رفع شعار المدرسة إلى R2');
     } catch (err) {

@@ -33,12 +33,9 @@ export interface R2Bucket {
 
 export interface WorkerEnv {
   DB: D1Database;
-  STORAGE: R2Bucket;
+  BUCKET: R2Bucket;
   SESSION_SECRET?: string;
   SCHOOL_INSTANCE_CODE?: string;
-  WHATSAPP_CLOUD_API_TOKEN?: string;
-  WHATSAPP_PHONE_NUMBER_ID?: string;
-  WHATSAPP_TEMPLATE_NAME?: string;
   BACKUP_ENCRYPTION_KEY?: string;
 }
 

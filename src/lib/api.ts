@@ -46,9 +46,22 @@ export async function apiFetch<T = unknown>(
   return (await res.text()) as unknown as T;
 }
 
-export async function uploadFileToR2(file: File): Promise<{ key: string; url: string; name: string }> {
+export type R2UploadCategory =
+  | 'school_branding'
+  | 'student_photo'
+  | 'homework_attachment'
+  | 'announcement_attachment'
+  | 'document'
+  | 'general';
+
+export async function uploadFileToR2(
+  file: File,
+  options?: { category?: R2UploadCategory; studentId?: number }
+): Promise<{ key: string; url: string; name: string }> {
   const form = new FormData();
   form.append('file', file);
+  if (options?.category) form.append('category', options.category);
+  if (options?.studentId) form.append('studentId', String(options.studentId));
   return apiFetch<{ key: string; url: string; name: string }>('/api/files/upload', {
     method: 'POST',
     body: form,

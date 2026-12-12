@@ -18,11 +18,41 @@ const sqlite = new DatabaseSync(DB_PATH);
 sqlite.exec('PRAGMA journal_mode = WAL;');
 sqlite.exec('PRAGMA foreign_keys = ON;');
 
-// Run initial Cloudflare D1 migration cleanly
-const migrationPath = path.resolve(process.cwd(), 'worker/migrations/0001_initial.sql');
-if (fs.existsSync(migrationPath)) {
-  const migrationSql = fs.readFileSync(migrationPath, 'utf-8');
-  sqlite.exec(migrationSql);
+// Run ordered Cloudflare D1 migrations cleanly (and safely upgrade empty/legacy preview schema if needed)
+const migrationsDir = path.resolve(process.cwd(), 'worker/migrations');
+if (fs.existsSync(migrationsDir)) {
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8');
+    sqlite.exec(sql);
+  }
+}
+
+// Ensure preview SQLite tables also include new r2_objects_meta / backups columns if an earlier d1-local.sqlite existed
+try {
+  const r2Cols = (sqlite.prepare(`PRAGMA table_info(r2_objects_meta)`).all() as Array<{ name: string }>).map(
+    (c) => c.name
+  );
+  if (!r2Cols.includes('category')) {
+    sqlite.exec(`ALTER TABLE r2_objects_meta ADD COLUMN category TEXT NOT NULL DEFAULT 'general'`);
+  }
+  if (!r2Cols.includes('visibility')) {
+    sqlite.exec(
+      `ALTER TABLE r2_objects_meta ADD COLUMN visibility TEXT NOT NULL CHECK (visibility IN ('private', 'public_branding')) DEFAULT 'private'`
+    );
+  }
+  if (!r2Cols.includes('student_id')) {
+    sqlite.exec(`ALTER TABLE r2_objects_meta ADD COLUMN student_id INTEGER REFERENCES students(id) ON DELETE SET NULL`);
+  }
+  const bkpCols = (sqlite.prepare(`PRAGMA table_info(backups)`).all() as Array<{ name: string }>).map((c) => c.name);
+  if (!bkpCols.includes('is_encrypted')) {
+    sqlite.exec(`ALTER TABLE backups ADD COLUMN is_encrypted INTEGER NOT NULL DEFAULT 0`);
+  }
+} catch {
+  // Ignore if fresh DB already created full schema
 }
 
 function normalizeParam(val: unknown): null | number | string | Uint8Array {
@@ -154,12 +184,9 @@ function createR2Adapter(): R2Bucket {
 
 const workerEnv: WorkerEnv = {
   DB: createD1Adapter(sqlite),
-  STORAGE: createR2Adapter(),
+  BUCKET: createR2Adapter(),
   SESSION_SECRET: process.env.SESSION_SECRET,
   SCHOOL_INSTANCE_CODE: process.env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
-  WHATSAPP_CLOUD_API_TOKEN: process.env.WHATSAPP_CLOUD_API_TOKEN,
-  WHATSAPP_PHONE_NUMBER_ID: process.env.WHATSAPP_PHONE_NUMBER_ID,
-  WHATSAPP_TEMPLATE_NAME: process.env.WHATSAPP_TEMPLATE_NAME,
   BACKUP_ENCRYPTION_KEY: process.env.BACKUP_ENCRYPTION_KEY,
 };
 

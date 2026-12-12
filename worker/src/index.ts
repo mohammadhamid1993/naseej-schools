@@ -20,6 +20,22 @@ export default {
 
     try {
       const user = await authenticateRequest(request, env);
+      const allowedWhileMustChange = new Set([
+        '/api/auth/me',
+        '/api/auth/change-password',
+        '/api/auth/logout',
+        '/api/auth/bootstrap-status',
+        '/api/auth/login',
+        '/api/auth/verify-reset-code',
+      ]);
+      if (user && user.mustChangePassword === 1 && !allowedWhileMustChange.has(url.pathname)) {
+        return errorResponse(
+          'يجب تعيين كلمة مرور جديدة قبل متابعة استخدام النظام',
+          'Password change required before accessing resources',
+          403
+        );
+      }
+
       const ctx = { env, user };
 
       const handlers = [

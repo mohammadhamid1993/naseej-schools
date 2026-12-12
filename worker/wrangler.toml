@@ -4,17 +4,20 @@ compatibility_date = "2026-01-01"
 
 [vars]
 SCHOOL_INSTANCE_CODE = "AL_MUMAYIZEEN_01"
-WHATSAPP_TEMPLATE_NAME = "naseej_password_reset"
+
+# Production Secrets (configure via: npx wrangler secret put <KEY> -c worker/wrangler.toml):
+# - SESSION_SECRET
+# - BACKUP_ENCRYPTION_KEY
 
 [[d1_databases]]
 binding = "DB"
-database_name = "naseej-al-mumayizeen-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_name = "naseej-schools"
+database_id = "623c7287-f9ce-4433-9b5a-6c274635fd67"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
-binding = "STORAGE"
-bucket_name = "naseej-al-mumayizeen-r2"
+binding = "BUCKET"
+bucket_name = "naseej-schools"
 
 # Daily automated backup at 02:00 UTC (05:00 Baghdad time)
 [triggers]

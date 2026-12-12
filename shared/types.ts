@@ -395,8 +395,10 @@ export interface PasswordResetRequest {
   userId?: number | null;
   userName?: string | null;
   userRole?: string | null;
+  parentPhone?: string | null;
+  parentName?: string | null;
   status: 'pending' | 'issued' | 'completed' | 'rejected';
-  whatsappStatus: 'not_sent' | 'sent_api' | 'manual_required';
+  whatsappStatus: 'not_sent' | 'manual_ready' | 'whatsapp_opened';
   notes?: string;
   requestedAt: string;
   handledBy?: number | null;
@@ -411,6 +413,7 @@ export interface BackupSnapshot {
   r2ObjectsCount: number;
   sizeBytes: number;
   r2Key: string;
+  isEncrypted?: number;
   createdByName: string;
   createdAt: string;
 }

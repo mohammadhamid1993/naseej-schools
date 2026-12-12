@@ -189,3 +189,58 @@ export function SchoolOfficialStampSvg({
     </svg>
   );
 }
+
+export function ProtectedImage({
+  src,
+  alt,
+  className = '',
+  fallback,
+}: {
+  src?: string | null;
+  alt: string;
+  className?: string;
+  fallback?: React.ReactNode;
+}) {
+  const [blobSrc, setBlobSrc] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setFailed(false);
+    if (!src) {
+      setBlobSrc(null);
+      return;
+    }
+    if (!src.startsWith('/api/files/')) {
+      setBlobSrc(src);
+      return;
+    }
+
+    let cancelled = false;
+    let createdUrl: string | null = null;
+    import('../../lib/api').then(({ fetchProtectedBlobUrl }) =>
+      fetchProtectedBlobUrl(src)
+        .then((url) => {
+          if (cancelled) {
+            URL.revokeObjectURL(url);
+            return;
+          }
+          createdUrl = url;
+          setBlobSrc(url);
+        })
+        .catch(() => {
+          if (!cancelled) setFailed(true);
+        })
+    );
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [src]);
+
+  if (!src || failed || !blobSrc) {
+    return <>{fallback ?? null}</>;
+  }
+
+  return <img src={blobSrc} alt={alt} referrerPolicy="no-referrer" className={className} />;
+}

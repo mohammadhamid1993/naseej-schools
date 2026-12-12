@@ -3,7 +3,7 @@ import { Printer } from 'lucide-react';
 import type { AttendanceRecord, FinancialLedgerEntry, Student } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch } from '../../lib/api';
-import { SchoolOfficialStampSvg, SectionHeader } from '../../components/ui/Primitives';
+import { ProtectedImage, SchoolOfficialStampSvg, SectionHeader } from '../../components/ui/Primitives';
 
 type DocTemplate =
   | 'tuition_receipt'
@@ -310,18 +310,28 @@ export function DocumentsView() {
                   className="w-10 h-10 rounded-lg object-cover"
                 />
               </div>
-              <div className="space-y-1.5 text-sm">
-                <div>
-                  الاسم: <strong>{student?.fullName}</strong>
-                </div>
-                <div>
-                  الرقم المدرسي: <strong className="font-mono tabular-nums">{student?.schoolCode}</strong>
-                </div>
-                <div>
-                  الصف والشعبة: <strong>{student?.gradeNameAr} — {student?.sectionName}</strong>
-                </div>
-                <div>
-                  هاتف الطوارئ: <strong className="tabular-nums">{student?.emergencyContactPhone || student?.parentPhones || '—'}</strong>
+              <div className="flex items-center gap-4">
+                {student?.photoUrl && (
+                  <ProtectedImage
+                    src={student.photoUrl}
+                    alt={student.fullName}
+                    className="w-16 h-16 rounded-xl object-cover border border-slate-300 shrink-0"
+                  />
+                )}
+                <div className="space-y-1.5 text-sm">
+                  <div>
+                    الاسم: <strong>{student?.fullName}</strong>
+                  </div>
+                  <div>
+                    الرقم المدرسي: <strong className="font-mono tabular-nums">{student?.schoolCode}</strong>
+                  </div>
+                  <div>
+                    الصف والشعبة: <strong>{student?.gradeNameAr} — {student?.sectionName}</strong>
+                  </div>
+                  <div>
+                    هاتف الطوارئ:{' '}
+                    <strong className="tabular-nums">{student?.emergencyContactPhone || student?.parentPhones || '—'}</strong>
+                  </div>
                 </div>
               </div>
             </div>

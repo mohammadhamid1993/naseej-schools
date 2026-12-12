@@ -1,7 +1,7 @@
 import { hasAnyPermission, hasPermission, type Permission } from '../../../shared/permissions';
 import type { AuthUser, UserRole } from '../../../shared/types';
 import { errorResponse, type WorkerEnv } from '../types';
-import { sha256Hex } from './crypto';
+import { hashSessionToken } from './crypto';
 
 export async function authenticateRequest(
   request: Request,
@@ -12,7 +12,7 @@ export async function authenticateRequest(
   const rawToken = authHeader.slice(7).trim();
   if (!rawToken) return null;
 
-  const tokenHash = await sha256Hex(rawToken);
+  const tokenHash = await hashSessionToken(rawToken, env.SESSION_SECRET);
   const row = await env.DB.prepare(
     `SELECT u.id, u.phone, u.full_name as fullName, u.role, u.is_active as isActive,
             u.must_change_password as mustChangePassword, u.avatar_url as avatarUrl,

@@ -28,9 +28,12 @@ export function AuthView() {
 
   // Forgot password modal state
   const [showResetModal, setShowResetModal] = useState(false);
+  const [resetTab, setResetTab] = useState<'request' | 'verify'>('request');
   const [resetPhone, setResetPhone] = useState('');
   const [resetNotes, setResetNotes] = useState('');
   const [resetSubmittedMsg, setResetSubmittedMsg] = useState('');
+  const [verifyCode, setVerifyCode] = useState('');
+  const [resetErrorMsg, setResetErrorMsg] = useState('');
 
   // Forced password change state (after OTP login)
   const [newPassword, setNewPassword] = useState('');
@@ -109,7 +112,7 @@ export function AuthView() {
 
   async function handleRequestReset(e: React.FormEvent) {
     e.preventDefault();
-    setErrorMsg('');
+    setResetErrorMsg('');
     setLoading(true);
     try {
       const res = await apiFetch<{ message: string }>('/api/auth/request-password-reset', {
@@ -120,7 +123,26 @@ export function AuthView() {
       setResetPhone('');
       setResetNotes('');
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'تعذر إرسال الطلب');
+      setResetErrorMsg(err instanceof ApiError ? err.message : 'تعذر إرسال الطلب');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyResetCode(e: React.FormEvent) {
+    e.preventDefault();
+    setResetErrorMsg('');
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/verify-reset-code', {
+        method: 'POST',
+        body: JSON.stringify({ phone: resetPhone, code: verifyCode }),
+      });
+      setShowResetModal(false);
+      setVerifyCode('');
+      await loginSuccess(res.token, res.user);
+    } catch (err) {
+      setResetErrorMsg(err instanceof ApiError ? err.message : 'رمز الاستعادة غير صحيح أو منتهي الصلاحية');
     } finally {
       setLoading(false);
     }
@@ -387,14 +409,16 @@ export function AuthView() {
                   type="button"
                   onClick={() => {
                     setShowResetModal(true);
+                    setResetTab('request');
                     setResetSubmittedMsg('');
+                    setResetErrorMsg('');
                     setErrorMsg('');
                   }}
                   className="text-teal-800 dark:text-teal-400 hover:underline font-medium"
                 >
                   {locale === 'ar'
-                    ? 'نسيت كلمة المرور؟ طلب تجديد عبر الإدارة'
-                    : 'Forgot password? Request reset from Admin'}
+                    ? 'نسيت كلمة المرور؟ استعادة الحساب عبر الإدارة'
+                    : 'Forgot password? Recover via Admin'}
                 </button>
               </div>
             </div>
@@ -429,32 +453,128 @@ export function AuthView() {
         </div>
       </div>
 
-      {/* Password Reset Request Modal */}
+      {/* Password Reset Request & Code Verification Modal */}
       {showResetModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              طلب تجديد كلمة المرور
-            </h3>
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-              سيظهر الطلب في لوحة إدارة المدرسة ليتم تزويدك برمز مؤقت لمرة واحدة عبر WhatsApp.
-            </p>
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                استعادة كلمة المرور
+              </h3>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                اطلب رمزاً مؤقتاً من مدير المدرسة عبر واتساب، أو أدخل الرمز الذي استلمته لتعيين كلمة مرور جديدة.
+              </p>
+            </div>
 
-            {resetSubmittedMsg ? (
-              <div className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setResetTab('request');
+                  setResetErrorMsg('');
+                  setResetSubmittedMsg('');
+                }}
+                className={`py-2 rounded-md font-medium ${
+                  resetTab === 'request' ? 'bg-white dark:bg-slate-800 shadow-xs text-slate-900 dark:text-slate-100' : 'text-slate-500'
+                }`}
+              >
+                طلب رمز من الإدارة
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetTab('verify');
+                  setResetErrorMsg('');
+                  setResetSubmittedMsg('');
+                }}
+                className={`py-2 rounded-md font-medium ${
+                  resetTab === 'verify' ? 'bg-white dark:bg-slate-800 shadow-xs text-slate-900 dark:text-slate-100' : 'text-slate-500'
+                }`}
+              >
+                لدي رمز استعادة مؤقت
+              </button>
+            </div>
+
+            {resetErrorMsg && (
+              <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                {resetErrorMsg}
+              </div>
+            )}
+
+            {resetTab === 'verify' ? (
+              <form onSubmit={handleVerifyResetCode} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    رقم الهاتف المسجل
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    dir="ltr"
+                    value={resetPhone}
+                    onChange={(e) => setResetPhone(e.target.value)}
+                    placeholder="07701234567"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    رمز الاستعادة المؤقت (لمرة واحدة)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tracking-widest tabular-nums"
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex-1 py-2.5 px-4 rounded-lg bg-teal-800 text-white text-sm font-semibold"
+                  >
+                    {loading ? 'جاري التحقق...' : 'التحقق وتعيين كلمة مرور جديدة'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowResetModal(false)}
+                    className="py-2.5 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-sm"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </form>
+            ) : resetSubmittedMsg ? (
+              <div className="space-y-4">
                 <div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300">
                   {resetSubmittedMsg}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowResetModal(false)}
-                  className="w-full py-2.5 px-4 rounded-lg bg-teal-800 text-white text-sm font-medium"
-                >
-                  إغلاق
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetSubmittedMsg('');
+                      setResetTab('verify');
+                    }}
+                    className="flex-1 py-2.5 px-4 rounded-lg bg-teal-800 text-white text-xs font-semibold"
+                  >
+                    أدخلت الرمز المستلم؟ تحقق الآن
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowResetModal(false)}
+                    className="py-2.5 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs"
+                  >
+                    إغلاق
+                  </button>
+                </div>
               </div>
             ) : (
-              <form onSubmit={handleRequestReset} className="mt-4 space-y-4">
+              <form onSubmit={handleRequestReset} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     رقم الهاتف المسجل

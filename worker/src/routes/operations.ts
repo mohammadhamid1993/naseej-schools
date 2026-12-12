@@ -1,6 +1,12 @@
-import { requireAuth, requirePermission } from '../lib/auth';
+import { hasPermission } from '../../../shared/permissions';
+import { getAuthorizedStudentIdsForUser, requireAuth, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
-import { generateRandomToken, hashPassword, sha256Hex } from '../lib/crypto';
+import {
+  decryptBackupText,
+  encryptBackupText,
+  generateRandomToken,
+  sha256Hex,
+} from '../lib/crypto';
 import { errorResponse, jsonResponse, type RequestContext, type WorkerEnv } from '../types';
 
 const ALLOWED_UPLOAD_MIMES = new Set([
@@ -10,6 +16,14 @@ const ALLOWED_UPLOAD_MIMES = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+const ALLOWED_UPLOAD_CATEGORIES = new Set([
+  'school_branding',
+  'student_photo',
+  'homework_attachment',
+  'announcement_attachment',
+  'document',
+  'general',
 ]);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -23,6 +37,7 @@ export async function runBackupSnapshot(
   recordsCount: number;
   r2ObjectsCount: number;
   sizeBytes: number;
+  isEncrypted: number;
 }> {
   const tables = [
     'school_config',
@@ -52,6 +67,7 @@ export async function runBackupSnapshot(
     'announcements',
     'admin_messages',
     'notifications',
+    'r2_objects_meta',
     'audit_logs',
   ];
 
@@ -65,11 +81,11 @@ export async function runBackupSnapshot(
   }
 
   // Include R2 files metadata + base64 payloads for non-backup objects so restore covers both D1 and R2!
-  const r2List = await env.STORAGE.list({ prefix: 'uploads/' });
+  const r2List = await env.BUCKET.list({ prefix: 'uploads/' });
   const r2Files: Array<{ key: string; contentType: string; base64: string }> = [];
 
   for (const objMeta of r2List.objects) {
-    const obj = await env.STORAGE.get(objMeta.key);
+    const obj = await env.BUCKET.get(objMeta.key);
     if (obj) {
       const buf = new Uint8Array(await obj.arrayBuffer());
       let bin = '';
@@ -82,27 +98,44 @@ export async function runBackupSnapshot(
     }
   }
 
+  const instanceCode = env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01';
+  const createdAt = new Date().toISOString();
   const bundlePayload = {
     version: '1.0',
-    instanceCode: env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
-    createdAt: new Date().toISOString(),
+    instanceCode,
+    createdAt,
     backupType,
     database: databaseDump,
     r2Files,
   };
 
-  const jsonStr = JSON.stringify(bundlePayload);
-  const checksumSha256 = await sha256Hex(jsonStr);
-  const bytes = new TextEncoder().encode(jsonStr);
+  const plainJsonStr = JSON.stringify(bundlePayload);
+  const encKey = env.BACKUP_ENCRYPTION_KEY?.trim();
+  let storedStr = plainJsonStr;
+  let isEncrypted = 0;
+
+  if (encKey) {
+    const envelope = await encryptBackupText(plainJsonStr, encKey);
+    storedStr = JSON.stringify({
+      ...envelope,
+      instanceCode,
+      createdAt,
+      backupType,
+    });
+    isEncrypted = 1;
+  }
+
+  const checksumSha256 = await sha256Hex(storedStr);
+  const bytes = new TextEncoder().encode(storedStr);
   const r2Key = `backups/naseej-backup-${Date.now()}.json`;
 
-  await env.STORAGE.put(r2Key, bytes, { httpMetadata: { contentType: 'application/json' } });
+  await env.BUCKET.put(r2Key, bytes, { httpMetadata: { contentType: 'application/json' } });
 
   const ins = await env.DB.prepare(
-    `INSERT INTO backups (backup_type, checksum_sha256, records_count, r2_objects_count, size_bytes, r2_key, created_by_name)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO backups (backup_type, checksum_sha256, records_count, r2_objects_count, size_bytes, r2_key, is_encrypted, created_by_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(backupType, checksumSha256, recordsCount, r2Files.length, bytes.byteLength, r2Key, actorName)
+    .bind(backupType, checksumSha256, recordsCount, r2Files.length, bytes.byteLength, r2Key, isEncrypted, actorName)
     .run();
 
   return {
@@ -111,6 +144,48 @@ export async function runBackupSnapshot(
     recordsCount,
     r2ObjectsCount: r2Files.length,
     sizeBytes: bytes.byteLength,
+    isEncrypted,
+  };
+}
+
+async function unwrapBackupPayload(
+  rawText: string,
+  env: WorkerEnv
+): Promise<{
+  version: string;
+  instanceCode: string;
+  createdAt: string;
+  backupType: string;
+  database: Record<string, Array<Record<string, unknown>>>;
+  r2Files?: Array<{ key: string; contentType: string; base64: string }>;
+}> {
+  const parsed = JSON.parse(rawText) as {
+    encrypted?: boolean;
+    iv?: string;
+    ciphertext?: string;
+    database?: Record<string, Array<Record<string, unknown>>>;
+    r2Files?: Array<{ key: string; contentType: string; base64: string }>;
+  };
+
+  if (parsed.encrypted && parsed.iv && parsed.ciphertext) {
+    const encKey = env.BACKUP_ENCRYPTION_KEY?.trim();
+    if (!encKey) {
+      throw new Error('BACKUP_ENCRYPTION_KEY_MISSING');
+    }
+    const decrypted = await decryptBackupText(
+      { encrypted: true, iv: parsed.iv, ciphertext: parsed.ciphertext },
+      encKey
+    );
+    return JSON.parse(decrypted);
+  }
+
+  return parsed as {
+    version: string;
+    instanceCode: string;
+    createdAt: string;
+    backupType: string;
+    database: Record<string, Array<Record<string, unknown>>>;
+    r2Files?: Array<{ key: string; contentType: string; base64: string }>;
   };
 }
 
@@ -369,36 +444,130 @@ export async function handleOperationRoutes(
       return errorResponse('حجم الملف يتجاوز الحد الأقصى (10 ميجابايت)', 'File exceeds 10MB limit', 400);
     }
 
+    const rawCategory = String(formData?.get('category') || 'general').trim();
+    const category = ALLOWED_UPLOAD_CATEGORIES.has(rawCategory) ? rawCategory : 'general';
+
+    if (category === 'school_branding' && !hasPermission(user!.role, 'school.manage_settings')) {
+      return errorResponse('غير مصرح برفع ملفات الهوية المدرسية', 'Forbidden', 403);
+    }
+    if (category === 'student_photo' && !hasPermission(user!.role, 'students.manage')) {
+      return errorResponse('غير مصرح برفع صور الطلاب', 'Forbidden', 403);
+    }
+
+    const rawStudentId = formData?.get('studentId');
+    const studentId = rawStudentId && !Number.isNaN(Number(rawStudentId)) ? Number(rawStudentId) : null;
+    const visibility = category === 'school_branding' ? 'public_branding' : 'private';
+
     const safeExt = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
-    const r2Key = `uploads/${new Date().toISOString().slice(0, 10)}/${generateRandomToken(12)}.${safeExt}`;
+    const r2Key = `uploads/${category}/${new Date().toISOString().slice(0, 10)}/${generateRandomToken(12)}.${safeExt}`;
     const buffer = await file.arrayBuffer();
 
-    await env.STORAGE.put(r2Key, buffer, { httpMetadata: { contentType: file.type } });
+    await env.BUCKET.put(r2Key, buffer, { httpMetadata: { contentType: file.type } });
     await env.DB.prepare(
-      `INSERT INTO r2_objects_meta (r2_key, original_name, mime_type, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO r2_objects_meta (r2_key, original_name, mime_type, size_bytes, category, visibility, student_id, uploaded_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(r2Key, file.name, file.type, file.size, user!.id)
+      .bind(r2Key, file.name, file.type, file.size, category, visibility, studentId, user!.id)
       .run();
 
-    return jsonResponse({ key: r2Key, url: `/api/files/${encodeURIComponent(r2Key)}`, name: file.name }, 201);
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'UPLOAD_R2_FILE',
+      entityType: 'r2_objects_meta',
+      entityId: r2Key,
+      newValue: { category, visibility, sizeBytes: file.size, studentId },
+    });
+
+    return jsonResponse(
+      { key: r2Key, url: `/api/files/${encodeURIComponent(r2Key)}`, name: file.name, visibility, category },
+      201
+    );
   }
 
   if (path.startsWith('/api/files/') && method === 'GET') {
-    const err = requireAuth(user);
-    if (err) return err;
-
     const rawKey = decodeURIComponent(path.slice('/api/files/'.length));
     if (!rawKey.startsWith('uploads/') || rawKey.includes('..')) {
       return errorResponse('مسار ملف غير صالح', 'Invalid file key', 400);
     }
 
-    const obj = await env.STORAGE.get(rawKey);
+    const meta = await env.DB.prepare(
+      `SELECT r2_key as r2Key, original_name as originalName, mime_type as mimeType,
+              category, visibility, student_id as studentId, uploaded_by as uploadedBy
+       FROM r2_objects_meta WHERE r2_key = ?`
+    )
+      .bind(rawKey)
+      .first<{
+        r2Key: string;
+        originalName: string;
+        mimeType: string;
+        category: string;
+        visibility: 'private' | 'public_branding';
+        studentId: number | null;
+        uploadedBy: number | null;
+      }>();
+
+    if (meta?.visibility !== 'public_branding') {
+      const err = requireAuth(user);
+      if (err) return err;
+
+      if (user!.role === 'student' || user!.role === 'parent') {
+        const authorizedIds = await getAuthorizedStudentIdsForUser(env, user!);
+        const allowedStudentIds = Array.isArray(authorizedIds) ? authorizedIds : [];
+        const fileUrlMatch = `/api/files/${encodeURIComponent(rawKey)}`;
+
+        let allowed = false;
+        if (meta?.uploadedBy === user!.id) {
+          allowed = true;
+        } else if (meta?.studentId && allowedStudentIds.includes(meta.studentId)) {
+          allowed = true;
+        } else if (meta?.category === 'student_photo') {
+          if (allowedStudentIds.length > 0) {
+            const stuPhoto = await env.DB.prepare(
+              `SELECT id FROM students WHERE photo_url = ? AND id IN (${allowedStudentIds.map(() => '?').join(',')})`
+            )
+              .bind(fileUrlMatch, ...allowedStudentIds)
+              .first();
+            if (stuPhoto) allowed = true;
+          }
+        } else if (meta?.category === 'homework_attachment') {
+          if (allowedStudentIds.length > 0) {
+            const hwRow = await env.DB.prepare(
+              `SELECT h.id FROM homeworks h
+               JOIN student_academic_records sar ON sar.section_id = h.section_id AND sar.academic_year_id = h.academic_year_id
+               WHERE h.attachment_url = ? AND sar.student_id IN (${allowedStudentIds.map(() => '?').join(',')})
+               LIMIT 1`
+            )
+              .bind(fileUrlMatch, ...allowedStudentIds)
+              .first();
+            if (hwRow) allowed = true;
+          }
+        } else if (meta?.category === 'announcement_attachment') {
+          const annRow = await env.DB.prepare(
+            `SELECT id, target_role as targetRole FROM announcements WHERE attachment_url = ? LIMIT 1`
+          )
+            .bind(fileUrlMatch)
+            .first<{ id: number; targetRole: string | null }>();
+          if (annRow && (!annRow.targetRole || annRow.targetRole === 'all' || annRow.targetRole === user!.role)) {
+            allowed = true;
+          }
+        }
+
+        if (!allowed) {
+          return errorResponse('غير مصرح بالوصول إلى هذا الملف الخاص', 'Forbidden: private R2 file', 403);
+        }
+      }
+    }
+
+    const obj = await env.BUCKET.get(rawKey);
     if (!obj) return errorResponse('الملف غير موجود', 'File not found', 404);
 
     return new Response(await obj.arrayBuffer(), {
       headers: {
-        'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
-        'Cache-Control': 'private, max-age=3600',
+        'Content-Type': obj.httpMetadata?.contentType || meta?.mimeType || 'application/octet-stream',
+        'Cache-Control': meta?.visibility === 'public_branding' ? 'public, max-age=3600' : 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   }
@@ -579,7 +748,7 @@ export async function handleOperationRoutes(
     const rows = await env.DB.prepare(
       `SELECT id, backup_type as backupType, checksum_sha256 as checksumSha256,
               records_count as recordsCount, r2_objects_count as r2ObjectsCount,
-              size_bytes as sizeBytes, r2_key as r2Key,
+              size_bytes as sizeBytes, r2_key as r2Key, is_encrypted as isEncrypted,
               created_by_name as createdByName, created_at as createdAt
        FROM backups ORDER BY id DESC`
     ).all();
@@ -615,7 +784,7 @@ export async function handleOperationRoutes(
       .first<{ r2_key: string; checksum_sha256: string }>();
 
     if (!row) return errorResponse('النسخة الاحتياطية غير موجودة', 'Backup not found', 404);
-    const obj = await env.STORAGE.get(row.r2_key);
+    const obj = await env.BUCKET.get(row.r2_key);
     if (!obj) return errorResponse('ملف النسخة الاحتياطية غير موجود في R2', 'Backup file missing in R2', 404);
 
     const text = await obj.text();
@@ -624,7 +793,22 @@ export async function handleOperationRoutes(
       return errorResponse('فشل التحقق من سلامة النسخة الاحتياطية (SHA-256 mismatch)', 'Backup integrity check failed', 500);
     }
 
-    return new Response(text, {
+    let outputText = text;
+    try {
+      const unwrapped = await unwrapBackupPayload(text, env);
+      outputText = JSON.stringify(unwrapped, null, 2);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'BACKUP_ENCRYPTION_KEY_MISSING') {
+        return errorResponse(
+          'النسخة مشفرة ومفتاح BACKUP_ENCRYPTION_KEY غير متوفر لفك التشفير',
+          'BACKUP_ENCRYPTION_KEY required to decrypt backup',
+          400
+        );
+      }
+      throw err;
+    }
+
+    return new Response(outputText, {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Disposition': `attachment; filename="naseej-backup-${backupDownloadMatch[1]}.json"`,
@@ -640,7 +824,7 @@ export async function handleOperationRoutes(
       .bind(body?.backupId ?? 0)
       .first<{ id: number; r2_key: string; checksum_sha256: string }>();
     if (!row) return errorResponse('النسخة غير موجودة', 'Backup not found', 404);
-    const obj = await env.STORAGE.get(row.r2_key);
+    const obj = await env.BUCKET.get(row.r2_key);
     if (!obj) return jsonResponse({ valid: false, reason: 'الملف مفقود من R2' });
     const actualHash = await sha256Hex(await obj.text());
     return jsonResponse({ valid: actualHash === row.checksum_sha256, expected: row.checksum_sha256, actual: actualHash });
@@ -664,7 +848,7 @@ export async function handleOperationRoutes(
       .first<{ r2_key: string; checksum_sha256: string }>();
     if (!row) return errorResponse('النسخة الاحتياطية غير موجودة', 'Backup not found', 404);
 
-    const obj = await env.STORAGE.get(row.r2_key);
+    const obj = await env.BUCKET.get(row.r2_key);
     if (!obj) return errorResponse('ملف النسخة مفقود من R2', 'Backup file missing in R2', 404);
 
     const rawText = await obj.text();
@@ -673,17 +857,29 @@ export async function handleOperationRoutes(
       return errorResponse('تعذر الاستعادة: تلف في سلامة النسخة الاحتياطية', 'Checksum mismatch', 400);
     }
 
-    const parsed = JSON.parse(rawText) as {
+    let parsed: {
       database: Record<string, Array<Record<string, unknown>>>;
       r2Files?: Array<{ key: string; contentType: string; base64: string }>;
     };
+    try {
+      parsed = await unwrapBackupPayload(rawText, env);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'BACKUP_ENCRYPTION_KEY_MISSING') {
+        return errorResponse(
+          'تعذر فك تشفير النسخة: BACKUP_ENCRYPTION_KEY غير مضبوط',
+          'BACKUP_ENCRYPTION_KEY missing',
+          400
+        );
+      }
+      throw err;
+    }
 
     // Restore R2 files first
     for (const file of parsed.r2Files ?? []) {
       const bin = atob(file.base64);
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      await env.STORAGE.put(file.key, arr, { httpMetadata: { contentType: file.contentType } });
+      await env.BUCKET.put(file.key, arr, { httpMetadata: { contentType: file.contentType } });
     }
 
     // Restore core tables cleanly while preserving current session & audit trail
@@ -711,6 +907,7 @@ export async function handleOperationRoutes(
       'financial_ledger',
       'salary_records',
       'announcements',
+      'r2_objects_meta',
     ];
 
     for (const tbl of [...restoreOrder].reverse()) {

@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
--- 9. Password Reset Requests (WhatsApp OTP only)
+-- 9. Password Reset Requests (Manual WhatsApp link dispatch only)
 CREATE TABLE IF NOT EXISTS password_reset_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   phone TEXT NOT NULL,
@@ -109,13 +109,14 @@ CREATE TABLE IF NOT EXISTS password_reset_requests (
   status TEXT NOT NULL CHECK (status IN ('pending', 'issued', 'completed', 'rejected')) DEFAULT 'pending',
   otp_hash TEXT,
   otp_expires_at TEXT,
-  whatsapp_status TEXT NOT NULL CHECK (whatsapp_status IN ('not_sent', 'sent_api', 'manual_required')) DEFAULT 'not_sent',
+  whatsapp_status TEXT NOT NULL CHECK (whatsapp_status IN ('not_sent', 'manual_ready', 'whatsapp_opened')) DEFAULT 'not_sent',
   notes TEXT DEFAULT '',
   requested_at TEXT NOT NULL DEFAULT (datetime('now')),
   handled_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   handled_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_pwd_reset_status ON password_reset_requests(status);
+CREATE INDEX IF NOT EXISTS idx_pwd_reset_user ON password_reset_requests(user_id);
 
 -- 10. Students
 CREATE TABLE IF NOT EXISTS students (
@@ -439,9 +440,17 @@ CREATE TABLE IF NOT EXISTS r2_objects_meta (
   original_name TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   size_bytes INTEGER NOT NULL,
-  uploaded_by INTEGER REFERENCES users(id),
+  category TEXT NOT NULL DEFAULT 'general',
+  visibility TEXT NOT NULL CHECK (visibility IN ('private', 'public_branding')) DEFAULT 'private',
+  student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+  uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS idx_r2_category ON r2_objects_meta(category);
+CREATE INDEX IF NOT EXISTS idx_r2_student ON r2_objects_meta(student_id);
+CREATE INDEX IF NOT EXISTS idx_sar_student ON student_academic_records(student_id);
+CREATE INDEX IF NOT EXISTS idx_parent_students_student ON parent_students(student_id);
+CREATE INDEX IF NOT EXISTS idx_salary_staff_year ON salary_records(staff_id, academic_year_id);
 
 CREATE TABLE IF NOT EXISTS backups (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -451,6 +460,7 @@ CREATE TABLE IF NOT EXISTS backups (
   r2_objects_count INTEGER NOT NULL,
   size_bytes INTEGER NOT NULL,
   r2_key TEXT NOT NULL,
+  is_encrypted INTEGER NOT NULL DEFAULT 0,
   created_by_name TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

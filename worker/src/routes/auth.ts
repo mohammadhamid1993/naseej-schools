@@ -6,11 +6,26 @@ import {
   generateOneTimePin,
   generateRandomToken,
   hashPassword,
-  sha256Hex,
+  hashSessionToken,
   verifyPassword,
 } from '../lib/crypto';
-import { sendPasswordResetViaWhatsApp } from '../lib/whatsapp';
 import { errorResponse, jsonResponse, type RequestContext } from '../types';
+
+function formatWhatsAppE164(phone: string): string {
+  let digits = phone.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith('07') && digits.length >= 10) {
+    digits = `964${digits.slice(1)}`;
+  } else if (digits.startsWith('7') && digits.length === 10) {
+    digits = `964${digits}`;
+  } else if (digits.startsWith('0')) {
+    digits = `964${digits.slice(1)}`;
+  }
+  return digits;
+}
 
 export async function handleAuthRoutes(
   request: Request,
@@ -71,7 +86,7 @@ export async function handleAuthRoutes(
 
     const userId = res.meta.last_row_id;
     const rawToken = generateRandomToken(32);
-    const tokenHash = await sha256Hex(rawToken);
+    const tokenHash = await hashSessionToken(rawToken, env.SESSION_SECRET);
     const sessionId = generateRandomToken(16);
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -141,7 +156,7 @@ export async function handleAuthRoutes(
     let valid = await verifyPassword(password, dbUser.passwordHash);
     let forceChange = dbUser.mustChangePassword === 1;
 
-    // Also check one-time temporary reset token issued by admin
+    // Also check one-time temporary reset token issued by school administration
     if (!valid) {
       const resetRow = await env.DB.prepare(
         `SELECT id, otp_hash as otpHash, otp_expires_at as otpExpiresAt
@@ -186,7 +201,7 @@ export async function handleAuthRoutes(
     }
 
     const rawToken = generateRandomToken(32);
-    const tokenHash = await sha256Hex(rawToken);
+    const tokenHash = await hashSessionToken(rawToken, env.SESSION_SECRET);
     const sessionId = generateRandomToken(16);
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -211,10 +226,106 @@ export async function handleAuthRoutes(
     });
   }
 
+  if (path === '/api/auth/verify-reset-code' && method === 'POST') {
+    const body = (await request.json().catch(() => null)) as {
+      phone?: string;
+      code?: string;
+    } | null;
+
+    const phone = body?.phone?.trim() ?? '';
+    const code = body?.code?.trim() ?? '';
+    if (!phone || !code) {
+      return errorResponse('يرجى إدخال رقم الهاتف ورمز الاستعادة المؤقت', 'Phone and recovery code required', 400);
+    }
+
+    const dbUser = await env.DB.prepare(
+      `SELECT id, phone, full_name as fullName, role, is_active as isActive,
+              avatar_url as avatarUrl, created_at as createdAt
+       FROM users WHERE phone = ?`
+    )
+      .bind(phone)
+      .first<{
+        id: number;
+        phone: string;
+        fullName: string;
+        role: UserRole;
+        isActive: number;
+        avatarUrl: string | null;
+        createdAt: string;
+      }>();
+
+    if (!dbUser || !dbUser.isActive) {
+      return errorResponse('بيانات التحقق غير صحيحة أو الحساب معطل', 'Invalid code or inactive account', 401);
+    }
+
+    const resetRow = await env.DB.prepare(
+      `SELECT id, otp_hash as otpHash, otp_expires_at as otpExpiresAt
+       FROM password_reset_requests
+       WHERE user_id = ? AND status = 'issued'
+       ORDER BY id DESC LIMIT 1`
+    )
+      .bind(dbUser.id)
+      .first<{ id: number; otpHash: string | null; otpExpiresAt: string | null }>();
+
+    if (
+      !resetRow?.otpHash ||
+      !resetRow.otpExpiresAt ||
+      new Date(resetRow.otpExpiresAt).getTime() <= Date.now()
+    ) {
+      return errorResponse('رمز الاستعادة غير موجود أو منتهي الصلاحية', 'Recovery code invalid or expired', 401);
+    }
+
+    const otpMatches = await verifyPassword(code, resetRow.otpHash);
+    if (!otpMatches) {
+      return errorResponse('رمز الاستعادة المؤقت غير صحيح', 'Invalid recovery code', 401);
+    }
+
+    await env.DB.prepare(`UPDATE users SET must_change_password = 1 WHERE id = ?`).bind(dbUser.id).run();
+    await env.DB.prepare(
+      `UPDATE password_reset_requests SET status = 'completed', otp_hash = NULL WHERE id = ?`
+    )
+      .bind(resetRow.id)
+      .run();
+
+    const rawToken = generateRandomToken(32);
+    const tokenHash = await hashSessionToken(rawToken, env.SESSION_SECRET);
+    const sessionId = generateRandomToken(16);
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    await env.DB.prepare(
+      `INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)`
+    )
+      .bind(sessionId, dbUser.id, tokenHash, expiresAt)
+      .run();
+
+    await writeAuditLog(env.DB, {
+      userId: dbUser.id,
+      userName: dbUser.fullName,
+      userRole: dbUser.role,
+      action: 'VERIFY_PASSWORD_RESET_CODE',
+      entityType: 'password_reset_requests',
+      entityId: resetRow.id,
+    });
+
+    return jsonResponse({
+      token: rawToken,
+      user: {
+        id: dbUser.id,
+        phone: dbUser.phone,
+        fullName: dbUser.fullName,
+        role: dbUser.role,
+        isActive: dbUser.isActive,
+        mustChangePassword: 1,
+        avatarUrl: dbUser.avatarUrl,
+        createdAt: dbUser.createdAt,
+      },
+    });
+  }
+
   if (path === '/api/auth/logout' && method === 'POST') {
     const authHeader = request.headers.get('Authorization');
     if (authHeader?.startsWith('Bearer ')) {
-      const tokenHash = await sha256Hex(authHeader.slice(7).trim());
+      const tokenHash = await hashSessionToken(authHeader.slice(7).trim(), env.SESSION_SECRET);
       await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`).bind(tokenHash).run();
     }
     return jsonResponse({ ok: true });
@@ -307,8 +418,8 @@ export async function handleAuthRoutes(
       .first<{ id: number; full_name: string; role: string }>();
 
     await env.DB.prepare(
-      `INSERT INTO password_reset_requests (phone, user_id, status, notes)
-       VALUES (?, ?, 'pending', ?)`
+      `INSERT INTO password_reset_requests (phone, user_id, status, whatsapp_status, notes)
+       VALUES (?, ?, 'pending', 'not_sent', ?)`
     )
       .bind(phone, foundUser?.id ?? null, body?.notes?.trim() ?? '')
       .run();
@@ -324,7 +435,7 @@ export async function handleAuthRoutes(
 
     return jsonResponse({
       ok: true,
-      message: 'تم استلام طلب تجديد كلمة المرور وسيتم مراجعته من قبل إدارة المدرسة.',
+      message: 'تم استلام طلب استعادة كلمة المرور وسيتم تجهيز رمز مؤقت من قبل إدارة المدرسة وإرساله عبر واتساب.',
     });
   }
 
@@ -451,6 +562,14 @@ export async function handleAuthRoutes(
 
     const rows = await env.DB.prepare(
       `SELECT r.id, r.phone, r.user_id as userId, u.full_name as userName, u.role as userRole,
+              (SELECT pu.phone FROM students st
+               JOIN parent_students ps ON ps.student_id = st.id
+               JOIN users pu ON pu.id = ps.parent_user_id
+               WHERE st.user_id = r.user_id ORDER BY ps.id ASC LIMIT 1) as parentPhone,
+              (SELECT pu.full_name FROM students st
+               JOIN parent_students ps ON ps.student_id = st.id
+               JOIN users pu ON pu.id = ps.parent_user_id
+               WHERE st.user_id = r.user_id ORDER BY ps.id ASC LIMIT 1) as parentName,
               r.status, r.whatsapp_status as whatsappStatus, r.notes,
               r.requested_at as requestedAt, r.handled_by as handledBy, r.handled_at as handledAt
        FROM password_reset_requests r
@@ -468,13 +587,13 @@ export async function handleAuthRoutes(
 
     const reqId = Number(resetIssueMatch[1]);
     const resetReq = await env.DB.prepare(
-      `SELECT r.id, r.phone, r.user_id as userId, u.full_name as userName
+      `SELECT r.id, r.phone, r.user_id as userId, u.full_name as userName, u.role as userRole
        FROM password_reset_requests r
        LEFT JOIN users u ON u.id = r.user_id
        WHERE r.id = ?`
     )
       .bind(reqId)
-      .first<{ id: number; phone: string; userId: number | null; userName: string | null }>();
+      .first<{ id: number; phone: string; userId: number | null; userName: string | null; userRole: string | null }>();
 
     if (!resetReq || !resetReq.userId) {
       return errorResponse(
@@ -484,25 +603,50 @@ export async function handleAuthRoutes(
       );
     }
 
+    let parentPhone: string | null = null;
+    let parentName: string | null = null;
+    if (resetReq.userRole === 'student') {
+      const parentRow = await env.DB.prepare(
+        `SELECT pu.phone, pu.full_name as fullName
+         FROM students st
+         JOIN parent_students ps ON ps.student_id = st.id
+         JOIN users pu ON pu.id = ps.parent_user_id
+         WHERE st.user_id = ?
+         ORDER BY ps.id ASC LIMIT 1`
+      )
+        .bind(resetReq.userId)
+        .first<{ phone: string; fullName: string }>();
+      parentPhone = parentRow?.phone ?? null;
+      parentName = parentRow?.fullName ?? null;
+    }
+
     const oneTimePin = generateOneTimePin();
     const otpHash = await hashPassword(oneTimePin);
     const otpExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
     const school = await env.DB.prepare(`SELECT school_name_ar as name FROM school_config WHERE id = 1`).first<{ name: string }>();
-    const waResult = await sendPasswordResetViaWhatsApp(
-      env,
-      resetReq.phone,
-      oneTimePin,
-      school?.name ?? 'مدرسة المتميزين'
-    );
+    const schoolName = school?.name ?? 'مدرسة المتميزين الأهلية';
+
+    const whatsappTargetPhone = parentPhone || resetReq.phone;
+    const e164Phone = formatWhatsAppE164(whatsappTargetPhone);
+    const whatsappMessage = [
+      `${schoolName} - نسيج مدارس`,
+      `مرحباً${parentName ? ` ${parentName}` : ''}`,
+      `رمز استعادة كلمة المرور المؤقت (لمرة واحدة) للحساب (${resetReq.userName ?? resetReq.phone} - ${resetReq.phone}): ${oneTimePin}`,
+      `يرجى الدخول إلى النظام باستخدام الرمز وتعيين كلمة مرور جديدة فوراً.`,
+    ].join('\n');
+
+    const whatsappUrl = e164Phone
+      ? `https://wa.me/${e164Phone}?text=${encodeURIComponent(whatsappMessage)}`
+      : '';
 
     await env.DB.prepare(
       `UPDATE password_reset_requests
        SET status = 'issued', otp_hash = ?, otp_expires_at = ?,
-           whatsapp_status = ?, handled_by = ?, handled_at = datetime('now')
+           whatsapp_status = 'manual_ready', handled_by = ?, handled_at = datetime('now')
        WHERE id = ?`
     )
-      .bind(otpHash, otpExpiresAt, waResult.status, user!.id, reqId)
+      .bind(otpHash, otpExpiresAt, user!.id, reqId)
       .run();
 
     await writeAuditLog(env.DB, {
@@ -512,15 +656,70 @@ export async function handleAuthRoutes(
       action: 'ISSUE_PASSWORD_RESET_OTP',
       entityType: 'password_reset_requests',
       entityId: reqId,
-      newValue: { targetPhone: resetReq.phone, whatsappStatus: waResult.status },
+      newValue: { targetPhone: resetReq.phone, whatsappTargetPhone, whatsappStatus: 'manual_ready' },
     });
 
     return jsonResponse({
       ok: true,
       oneTimePin,
       recipientPhone: resetReq.phone,
-      whatsapp: waResult,
+      whatsappTargetPhone,
+      parentName,
+      userName: resetReq.userName,
+      schoolName,
+      whatsappMessage,
+      whatsappUrl,
     });
+  }
+
+  const resetWaOpenedMatch = path.match(/^\/api\/password-resets\/(\d+)\/whatsapp-opened$/);
+  if (resetWaOpenedMatch && method === 'POST') {
+    const err = requirePermission(user, 'password_reset.handle');
+    if (err) return err;
+
+    const reqId = Number(resetWaOpenedMatch[1]);
+    await env.DB.prepare(
+      `UPDATE password_reset_requests SET whatsapp_status = 'whatsapp_opened' WHERE id = ?`
+    )
+      .bind(reqId)
+      .run();
+
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'OPEN_WHATSAPP_RESET_LINK',
+      entityType: 'password_reset_requests',
+      entityId: reqId,
+    });
+
+    return jsonResponse({ ok: true });
+  }
+
+  const resetRejectMatch = path.match(/^\/api\/password-resets\/(\d+)\/reject$/);
+  if (resetRejectMatch && method === 'POST') {
+    const err = requirePermission(user, 'password_reset.handle');
+    if (err) return err;
+
+    const reqId = Number(resetRejectMatch[1]);
+    await env.DB.prepare(
+      `UPDATE password_reset_requests
+       SET status = 'rejected', otp_hash = NULL, handled_by = ?, handled_at = datetime('now')
+       WHERE id = ?`
+    )
+      .bind(user!.id, reqId)
+      .run();
+
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'REJECT_PASSWORD_RESET',
+      entityType: 'password_reset_requests',
+      entityId: reqId,
+    });
+
+    return jsonResponse({ ok: true });
   }
 
   return null;

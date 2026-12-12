@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle, DatabaseBackup, Download, KeyRound, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
+import {
+  CheckCircle,
+  Copy,
+  DatabaseBackup,
+  Download,
+  ExternalLink,
+  KeyRound,
+  MessageCircle,
+  Plus,
+  RotateCcw,
+  ShieldAlert,
+  XCircle,
+} from 'lucide-react';
 import { ROLE_LABELS } from '../../../shared/i18n';
 import { hasPermission } from '../../../shared/permissions';
 import type {
@@ -12,6 +24,33 @@ import type {
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError, getAuthToken } from '../../lib/api';
 import { EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
+
+function buildWhatsAppWebUrl(phone: string, message: string): string {
+  let digits = phone.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('07') && digits.length >= 10) {
+    digits = `964${digits.slice(1)}`;
+  } else if (digits.startsWith('7') && digits.length === 10) {
+    digits = `964${digits}`;
+  } else if (digits.startsWith('0')) {
+    digits = `964${digits.slice(1)}`;
+  }
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+const RESET_STATUS_LABELS: Record<PasswordResetRequest['status'], string> = {
+  pending: 'بانتظار الإدارة',
+  issued: 'تم توليد الرمز',
+  completed: 'مكتمل (تم التغيير)',
+  rejected: 'مرفوض',
+};
+
+const WA_STATUS_LABELS: Record<PasswordResetRequest['whatsappStatus'], string> = {
+  not_sent: 'لم يُجهز بعد',
+  manual_ready: 'جاهز للإرسال عبر واتساب',
+  whatsapp_opened: 'تم فتح واتساب للإرسال',
+};
 
 export function SecurityAdminView() {
   const { user, showToast } = useApp();
@@ -38,9 +77,13 @@ export function SecurityAdminView() {
   });
 
   const [issuedPinInfo, setIssuedPinInfo] = useState<{
+    requestId: number;
     oneTimePin: string;
     recipientPhone: string;
-    detail: string;
+    whatsappTargetPhone: string;
+    parentName: string | null;
+    userName: string | null;
+    whatsappMessage: string;
   } | null>(null);
 
   const loadAll = useCallback(async () => {
@@ -103,12 +146,21 @@ export function SecurityAdminView() {
       const res = await apiFetch<{
         oneTimePin: string;
         recipientPhone: string;
-        whatsapp: { detail: string };
+        whatsappTargetPhone: string;
+        parentName: string | null;
+        userName: string | null;
+        whatsappMessage: string;
+        whatsappUrl: string;
       }>(`/api/password-resets/${reqId}/issue`, { method: 'POST' });
+
       setIssuedPinInfo({
+        requestId: reqId,
         oneTimePin: res.oneTimePin,
         recipientPhone: res.recipientPhone,
-        detail: res.whatsapp.detail,
+        whatsappTargetPhone: res.whatsappTargetPhone,
+        parentName: res.parentName,
+        userName: res.userName,
+        whatsappMessage: res.whatsappMessage,
       });
       await loadAll();
     } catch (err) {
@@ -116,11 +168,27 @@ export function SecurityAdminView() {
     }
   }
 
+  async function handleRejectReset(reqId: number) {
+    try {
+      await apiFetch(`/api/password-resets/${reqId}/reject`, { method: 'POST' });
+      await loadAll();
+      showToast('success', 'تم رفض الطلب');
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'تعذر رفض الطلب');
+    }
+  }
+
+  function handleMarkWhatsAppOpened(reqId: number) {
+    apiFetch(`/api/password-resets/${reqId}/whatsapp-opened`, { method: 'POST' })
+      .then(() => loadAll())
+      .catch(() => {});
+  }
+
   async function handleCreateBackup() {
     try {
       await apiFetch('/api/backups/create', { method: 'POST' });
       await loadAll();
-      showToast('success', 'تم إنشاء نسخة احتياطية كاملة (قاعدة البيانات + ملفات R2)');
+      showToast('success', 'تم إنشاء نسخة احتياطية كاملة (قاعدة البيانات D1 + ملفات R2)');
     } catch (err) {
       showToast('error', err instanceof ApiError ? err.message : 'فشل النسخ الاحتياطي');
     }
@@ -166,11 +234,15 @@ export function SecurityAdminView() {
     }
   }
 
+  const activeWhatsAppHref = issuedPinInfo
+    ? buildWhatsAppWebUrl(issuedPinInfo.whatsappTargetPhone, issuedPinInfo.whatsappMessage)
+    : '';
+
   return (
     <div className="space-y-6">
       <SectionHeader
         title="الحسابات والأمان وسجل العمليات والنسخ الاحتياطي"
-        subtitle="إدارة الحسابات بالأدوار الستة الثابتة، طلبات استعادة كلمة المرور عبر واتساب، سجل العمليات غير القابل للحذف، والنسخ الاحتياطي (D1 + R2)"
+        subtitle="إدارة الحسابات بالأدوار الستة الثابتة، إصدار رموز استعادة كلمة المرور وإرسالها يدوياً عبر واتساب، سجل العمليات، والنسخ الاحتياطي (D1 + R2)"
         action={
           <div className="flex items-center gap-2">
             {canUsers && tab === 'users' && (
@@ -217,7 +289,7 @@ export function SecurityAdminView() {
               tab === 'resets' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
             }`}
           >
-            طلبات تجديد كلمة المرور
+            طلبات استعادة كلمة المرور
           </button>
         )}
         {canAudit && (
@@ -283,39 +355,60 @@ export function SecurityAdminView() {
         </div>
       ) : tab === 'resets' ? (
         resets.length === 0 ? (
-          <EmptyState title="لا توجد طلبات تجديد كلمة مرور حالياً" />
+          <EmptyState title="لا توجد طلبات استعادة كلمة مرور حالياً" />
         ) : (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
-                  <th className="text-start py-3 px-4">الهاتف</th>
-                  <th className="text-start py-3 px-4">المستخدم</th>
+                  <th className="text-start py-3 px-4">هاتف الحساب</th>
+                  <th className="text-start py-3 px-4">صاحب الحساب / ولي الأمر</th>
                   <th className="text-start py-3 px-4">الملاحظة</th>
-                  <th className="text-start py-3 px-4">الحالة</th>
-                  <th className="text-start py-3 px-4">واتساب</th>
-                  <th className="text-end py-3 px-4">إجراء</th>
+                  <th className="text-start py-3 px-4">حالة الطلب</th>
+                  <th className="text-start py-3 px-4">الإرسال عبر واتساب</th>
+                  <th className="text-end py-3 px-4">الإجراء</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                 {resets.map((r) => (
                   <tr key={r.id}>
                     <td className="py-3 px-4 tabular-nums font-semibold">{r.phone}</td>
-                    <td className="py-3 px-4">{r.userName || 'غير مسجل'}</td>
-                    <td className="py-3 px-4 text-slate-500">{r.notes || '—'}</td>
-                    <td className="py-3 px-4">{r.status}</td>
-                    <td className="py-3 px-4">{r.whatsappStatus}</td>
-                    <td className="py-3 px-4 text-end">
-                      {r.status === 'pending' && r.userId && (
-                        <button
-                          type="button"
-                          onClick={() => handleIssueResetPin(r.id)}
-                          className="px-3 py-1.5 rounded bg-teal-800 text-white text-xs font-medium inline-flex items-center gap-1"
-                        >
-                          <KeyRound className="w-3.5 h-3.5" />
-                          <span>توليد رمز مؤقت + واتساب</span>
-                        </button>
+                    <td className="py-3 px-4">
+                      <div>{r.userName || 'غير مسجل'}</div>
+                      {r.parentPhone && (
+                        <div className="text-[11px] text-slate-500 tabular-nums">
+                          ولي الأمر: {r.parentName} · {r.parentPhone}
+                        </div>
                       )}
+                    </td>
+                    <td className="py-3 px-4 text-slate-500">{r.notes || '—'}</td>
+                    <td className="py-3 px-4">{RESET_STATUS_LABELS[r.status] || r.status}</td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                      {WA_STATUS_LABELS[r.whatsappStatus] || r.whatsappStatus}
+                    </td>
+                    <td className="py-3 px-4 text-end">
+                      <div className="inline-flex items-center gap-2">
+                        {(r.status === 'pending' || r.status === 'issued') && r.userId && (
+                          <button
+                            type="button"
+                            onClick={() => handleIssueResetPin(r.id)}
+                            className="px-3 py-1.5 rounded bg-teal-800 hover:bg-teal-900 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>{r.status === 'issued' ? 'إعادة توليد رمز + واتساب' : 'توليد رمز مؤقت'}</span>
+                          </button>
+                        )}
+                        {r.status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => handleRejectReset(r.id)}
+                            className="px-2.5 py-1.5 rounded border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-xs font-medium inline-flex items-center gap-1"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>رفض</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -371,7 +464,7 @@ export function SecurityAdminView() {
             <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">التاريخ</th>
-                <th className="text-start py-3 px-4">النوع</th>
+                <th className="text-start py-3 px-4">النوع والحماية</th>
                 <th className="text-end py-3 px-4">السجلات</th>
                 <th className="text-end py-3 px-4">ملفات R2</th>
                 <th className="text-end py-3 px-4">الحجم</th>
@@ -382,7 +475,10 @@ export function SecurityAdminView() {
               {backups.map((b) => (
                 <tr key={b.id}>
                   <td className="py-3 px-4 tabular-nums">{b.createdAt}</td>
-                  <td className="py-3 px-4">{b.backupType === 'manual' ? 'يدوية' : 'تلقائية يومية'}</td>
+                  <td className="py-3 px-4">
+                    {b.backupType === 'manual' ? 'يدوية' : 'تلقائية يومية'}
+                    {b.isEncrypted === 1 ? ' · مشفرة AES-256' : ''}
+                  </td>
                   <td className="py-3 px-4 text-end tabular-nums">{b.recordsCount}</td>
                   <td className="py-3 px-4 text-end tabular-nums">{b.r2ObjectsCount}</td>
                   <td className="py-3 px-4 text-end tabular-nums">{Math.round(b.sizeBytes / 1024)} KB</td>
@@ -472,31 +568,82 @@ export function SecurityAdminView() {
         </form>
       </Modal>
 
-      {/* Issued OTP Result Modal */}
+      {/* Issued OTP + Manual WhatsApp Dispatch Modal */}
       <Modal
         open={Boolean(issuedPinInfo)}
         onClose={() => setIssuedPinInfo(null)}
-        title="الرمز المؤقت لتجديد كلمة المرور"
+        title="إرسال رمز استعادة كلمة المرور عبر واتساب"
       >
         {issuedPinInfo && (
           <div className="space-y-4 text-sm">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center space-y-2">
-              <div className="text-xs text-slate-500">الرمز المؤقت لمرة واحدة للرقم {issuedPinInfo.recipientPhone}</div>
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center space-y-1.5">
+              <div className="text-xs text-slate-500">
+                الرمز المؤقت لمرة واحدة للحساب: <strong>{issuedPinInfo.userName || issuedPinInfo.recipientPhone}</strong>
+              </div>
               <div className="text-3xl font-mono font-bold tracking-widest text-teal-800 dark:text-teal-400 tabular-nums">
                 {issuedPinInfo.oneTimePin}
               </div>
+              <div className="text-[11px] text-slate-500">صالح لمدة 24 ساعة ويُطلب تغيير كلمة المرور فور التحقق</div>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{issuedPinInfo.detail}</p>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(issuedPinInfo.oneTimePin);
-                showToast('success', 'تم نسخ الرمز المؤقت');
-              }}
-              className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-xs font-semibold"
-            >
-              نسخ الرمز للإرسال عبر WhatsApp
-            </button>
+
+            <div>
+              <label className="block text-xs font-medium mb-1">
+                رقم واتساب ولي الأمر / المستلم {issuedPinInfo.parentName ? `(${issuedPinInfo.parentName})` : ''}
+              </label>
+              <input
+                type="tel"
+                dir="ltr"
+                value={issuedPinInfo.whatsappTargetPhone}
+                onChange={(e) =>
+                  setIssuedPinInfo((prev) => (prev ? { ...prev, whatsappTargetPhone: e.target.value } : prev))
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium mb-1">نص الرسالة الجاهزة للإرسال</label>
+              <textarea
+                rows={4}
+                value={issuedPinInfo.whatsappMessage}
+                onChange={(e) =>
+                  setIssuedPinInfo((prev) => (prev ? { ...prev, whatsappMessage: e.target.value } : prev))
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs leading-relaxed"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+              {activeWhatsAppHref ? (
+                <a
+                  href={activeWhatsAppHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => handleMarkWhatsAppOpened(issuedPinInfo.requestId)}
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>إرسال عبر واتساب</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              ) : (
+                <span className="flex-1 py-2.5 px-4 rounded-lg bg-slate-200 text-slate-500 text-xs text-center">
+                  أدخل رقم هاتف صالح لفتح واتساب
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(issuedPinInfo.whatsappMessage);
+                  showToast('success', 'تم نسخ الرسالة والرمز');
+                }}
+                className="py-2.5 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>نسخ الرسالة</span>
+              </button>
+            </div>
           </div>
         )}
       </Modal>

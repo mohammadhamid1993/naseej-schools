@@ -56,7 +56,7 @@ export function HomeworkView() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await uploadFileToR2(file);
+      const res = await uploadFileToR2(file, { category: 'homework_attachment' });
       setForm((p) => ({ ...p, attachmentUrl: res.url, attachmentName: res.name }));
       showToast('success', 'تم إرفاق الملف بنجاح');
     } catch (err) {

@@ -4,7 +4,7 @@ import { hasPermission } from '../../../shared/permissions';
 import type { GradeLevel, Section, Stage, Student } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError, uploadFileToR2 } from '../../lib/api';
-import { EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
+import { EmptyState, LoadingSkeleton, Modal, ProtectedImage, SectionHeader } from '../../components/ui/Primitives';
 
 interface StudentDetailResponse {
   student: Student;
@@ -109,9 +109,9 @@ export function StudentsView() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await uploadFileToR2(file);
+      const res = await uploadFileToR2(file, { category: 'student_photo' });
       setForm((p) => ({ ...p, photoUrl: res.url }));
-      showToast('success', 'تم رفع صورة الطالب');
+      showToast('success', 'تم رفع صورة الطالب إلى R2');
     } catch (err) {
       showToast('error', err instanceof ApiError ? err.message : 'فشل رفع الصورة');
     }
@@ -533,24 +533,36 @@ export function StudentsView() {
       >
         {detail && (
           <div className="space-y-5 text-sm">
-            <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-              <div>
-                <span className="text-xs text-slate-500">الرقم المدرسي:</span>{' '}
-                <strong className="font-mono">{detail.student.schoolCode}</strong>
-              </div>
-              <div>
-                <span className="text-xs text-slate-500">الحالة الصحية:</span>{' '}
-                <strong>{detail.student.healthStatus}</strong>
-              </div>
-              <div>
-                <span className="text-xs text-slate-500">الحساسية:</span>{' '}
-                <strong>{detail.student.allergies}</strong>
-              </div>
-              <div>
-                <span className="text-xs text-slate-500">طوارئ:</span>{' '}
-                <strong>
-                  {detail.student.emergencyContactName} ({detail.student.emergencyContactPhone || '—'})
-                </strong>
+            <div className="flex items-start gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <ProtectedImage
+                src={detail.student.photoUrl}
+                alt={detail.student.fullName}
+                className="w-20 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                fallback={
+                  <div className="w-20 h-20 rounded-xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
+                    <User className="w-7 h-7" />
+                  </div>
+                }
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                <div>
+                  <span className="text-xs text-slate-500">الرقم المدرسي:</span>{' '}
+                  <strong className="font-mono">{detail.student.schoolCode}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">الحالة الصحية:</span>{' '}
+                  <strong>{detail.student.healthStatus}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">الحساسية:</span>{' '}
+                  <strong>{detail.student.allergies}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">طوارئ:</span>{' '}
+                  <strong>
+                    {detail.student.emergencyContactName} ({detail.student.emergencyContactPhone || '—'})
+                  </strong>
+                </div>
               </div>
             </div>
 
