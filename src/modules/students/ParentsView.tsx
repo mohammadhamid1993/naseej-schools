@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link2, Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { ParentChildLink, Student } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -97,7 +97,7 @@ export function ParentsView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="حسابات أولياء الأمور"
         subtitle="حساب واحد لكل ولي أمر يمكن ربطه بجميع أبنائه المسجلين في المدرسة للتنقل بينهم بسهولة"
@@ -106,31 +106,31 @@ export function ParentsView() {
             <button
               type="button"
               onClick={() => setShowCreateParent(true)}
-              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
             >
-              <Plus className="w-4 h-4" />
-              <span>حساب ولي أمر جديد</span>
+              حساب ولي أمر جديد
             </button>
             <button
               type="button"
               onClick={() => setShowLinkModal(true)}
-              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
             >
-              <Link2 className="w-4 h-4" />
-              <span>ربط طالب بولي أمر</span>
+              ربط طالب بولي أمر
             </button>
           </div>
         }
       />
 
       {loading ? (
-        <LoadingSkeleton rows={4} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={4} />
+        </div>
       ) : parents.length === 0 ? (
         <EmptyState title="لا توجد حسابات أولياء أمور مسجلة" />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">اسم ولي الأمر</th>
                 <th className="text-start py-3 px-4">رقم الهاتف</th>
@@ -157,7 +157,7 @@ export function ParentsView() {
                               <button
                                 type="button"
                                 onClick={() => handleUnlink(p.id, l.studentId)}
-                                className="text-rose-600 hover:text-rose-800"
+                                className="text-slate-500 hover:text-[#1A1C22] dark:text-slate-400 dark:hover:text-white"
                                 title="فك الربط"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

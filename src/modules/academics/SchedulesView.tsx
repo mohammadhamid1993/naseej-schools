@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BellRing, Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { DAYS_OF_WEEK } from '../../../shared/i18n';
 import { hasPermission } from '../../../shared/permissions';
 import type {
@@ -164,7 +164,7 @@ export function SchedulesView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الجداول الدراسية وجداول الامتحانات"
         subtitle="بناء الجداول يدوياً مع منع التعارضات بين المدرسين والقاعات والحصص، ونشر مواعيد الامتحانات"
@@ -175,28 +175,25 @@ export function SchedulesView() {
                 <button
                   type="button"
                   onClick={() => setShowAddSlot(true)}
-                  className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة حصة</span>
+                  إضافة حصة
                 </button>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => setShowAddExam(true)}
-                    className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>موعد امتحان</span>
+                    موعد امتحان
                   </button>
                   <button
                     type="button"
                     onClick={handlePublishExamSchedules}
-                    className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
-                    <BellRing className="w-4 h-4" />
-                    <span>نشر وإشعار الطلاب</span>
+                    نشر وإشعار الطلاب
                   </button>
                 </>
               )}
@@ -205,7 +202,7 @@ export function SchedulesView() {
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full shadow-xs">
           <button
             type="button"
@@ -248,14 +245,16 @@ export function SchedulesView() {
       </div>
 
       {loading ? (
-        <LoadingSkeleton rows={5} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={5} />
+        </div>
       ) : tab === 'weekly' ? (
         slots.length === 0 ? (
           <EmptyState title="لا توجد حصص مسجلة في الجدول بعد" />
         ) : (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">اليوم</th>
                   <th className="text-start py-3 px-4">الحصة</th>
@@ -288,7 +287,8 @@ export function SchedulesView() {
                         <button
                           type="button"
                           onClick={() => handleDeleteSlot(sl.id)}
-                          className="text-rose-600 hover:text-rose-800"
+                          className="text-slate-500 hover:text-[#1A1C22] dark:text-slate-400 dark:hover:text-white"
+                          title="حذف الحصة"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -303,9 +303,9 @@ export function SchedulesView() {
       ) : examSchedules.length === 0 ? (
         <EmptyState title="لا توجد مواعيد امتحانات منشورة حالياً" />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">التاريخ</th>
                 <th className="text-start py-3 px-4">الوقت</th>

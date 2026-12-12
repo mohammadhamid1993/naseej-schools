@@ -62,7 +62,7 @@ export function GlobalSearchView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="محرك البحث الشامل"
         subtitle="البحث السريع في الطلاب، أولياء الأمور، الكادر، الوصولات والعمليات المالية، والإعلانات وفق صلاحياتك"
@@ -70,11 +70,11 @@ export function GlobalSearchView() {
 
       <form
         onSubmit={runSearch}
-        className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-4 space-y-3 shadow-xs"
+        className="shrink-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-3.5 space-y-2.5 shadow-xs"
       >
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute top-3 start-4" />
+            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute top-3 start-4" />
             <input
               type="text"
               value={q}
@@ -134,13 +134,13 @@ export function GlobalSearchView() {
       {!results ? (
         <EmptyState title="أدخل كلمة البحث أو اختر فلتراً للعرض" />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
-            <h3 className="text-sm font-bold mb-3 tabular-nums">الطلاب ({results.students.length})</h3>
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs flex flex-col min-h-[160px] lg:min-h-0">
+            <h3 className="shrink-0 text-sm font-bold mb-2.5 tabular-nums">الطلاب ({results.students.length})</h3>
             {results.students.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
-              <div className="space-y-2 text-xs">
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-xs pe-1">
                 {results.students.map((s) => (
                   <div key={s.id} className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
                     <span className="font-semibold">{s.fullName}</span>
@@ -153,12 +153,12 @@ export function GlobalSearchView() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
-            <h3 className="text-sm font-bold mb-3 tabular-nums">الكادر ({results.staff.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs flex flex-col min-h-[160px] lg:min-h-0">
+            <h3 className="shrink-0 text-sm font-bold mb-2.5 tabular-nums">الكادر ({results.staff.length})</h3>
             {results.staff.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
-              <div className="space-y-2 text-xs">
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-xs pe-1">
                 {results.staff.map((st) => (
                   <div key={st.id} className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
                     <span className="font-semibold">{st.fullName}</span>
@@ -171,12 +171,12 @@ export function GlobalSearchView() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
-            <h3 className="text-sm font-bold mb-3 tabular-nums">أولياء الأمور ({results.parents.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs flex flex-col min-h-[160px] lg:min-h-0">
+            <h3 className="shrink-0 text-sm font-bold mb-2.5 tabular-nums">أولياء الأمور ({results.parents.length})</h3>
             {results.parents.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
-              <div className="space-y-2 text-xs">
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-xs pe-1">
                 {results.parents.map((p) => (
                   <div key={p.id} className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
                     <span className="font-semibold">{p.fullName}</span>
@@ -187,12 +187,12 @@ export function GlobalSearchView() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
-            <h3 className="text-sm font-bold mb-3 tabular-nums">الوصولات والعمليات المالية ({results.ledger.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs flex flex-col min-h-[160px] lg:min-h-0">
+            <h3 className="shrink-0 text-sm font-bold mb-2.5 tabular-nums">الوصولات والعمليات المالية ({results.ledger.length})</h3>
             {results.ledger.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
-              <div className="space-y-2 text-xs">
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-xs pe-1">
                 {results.ledger.map((l) => (
                   <div key={l.id} className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
                     <span className="font-semibold">

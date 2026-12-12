@@ -1,17 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Globe,
-  Lock,
-  Moon,
-  Phone,
-  RotateCcw,
-  Sun,
-  User,
-} from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import type { AuthUser, SchoolConfig } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -21,9 +9,6 @@ const CREST_IMG = '/src/assets/images/school_crest_logo_1797030465136.jpg';
 
 const INPUT_CLASS =
   'w-full h-12 px-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-[#F7F7F5] dark:bg-[#111216] text-sm text-[#1A1C22] dark:text-slate-100 focus:outline-none focus:border-[#161618] dark:focus:border-white focus:bg-white dark:focus:bg-[#1A1C22] transition-colors';
-
-const ICON_INPUT_CLASS =
-  'w-full h-12 ps-11 pe-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-[#F7F7F5] dark:bg-[#111216] text-sm text-[#1A1C22] dark:text-slate-100 focus:outline-none focus:border-[#161618] dark:focus:border-white focus:bg-white dark:focus:bg-[#1A1C22] transition-colors';
 
 function PastelArcsBackdrop() {
   return (
@@ -196,13 +181,11 @@ export function AuthView() {
       ? schoolInfo?.schoolNameAr || 'مدرسة المتميزين الأهلية'
       : schoolInfo?.schoolNameEn || 'Al Mumayizeen Private School';
 
-  const ChevronIcon = locale === 'ar' ? ChevronLeft : ChevronRight;
-
   // Forced Password Change Screen
   if (user && user.mustChangePassword === 1) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[34px] p-6 sm:p-8 shadow-xl">
+      <div className="h-[100dvh] w-full overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[34px] p-6 sm:p-7 shadow-xl">
           <div className="pb-4 mb-5 border-b border-slate-200/70 dark:border-slate-800">
             <h1 className="text-lg font-bold text-[#1A1C22] dark:text-slate-100">
               تعيين كلمة مرور جديدة إلزامي
@@ -268,9 +251,9 @@ export function AuthView() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="h-[100dvh] w-full overflow-y-auto lg:overflow-hidden flex flex-col">
       {/* Top Pill Bar */}
-      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-3">
+      <header className="w-full px-4 sm:px-8 pt-3 pb-1.5 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src={schoolInfo?.logoUrl || CREST_IMG}
@@ -293,24 +276,22 @@ export function AuthView() {
             <button
               type="button"
               onClick={() => void pwa.promptInstall()}
-              className="h-9 px-3.5 rounded-full bg-[#161618] dark:bg-white text-white dark:text-[#161618] text-xs font-bold flex items-center gap-1.5 shadow-xs"
+              className="h-9 px-3.5 rounded-full bg-[#161618] dark:bg-white text-white dark:text-[#161618] text-xs font-bold shadow-xs"
             >
-              <Download className="w-3.5 h-3.5" />
               <span>{locale === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
             </button>
           )}
           <button
             type="button"
             onClick={toggleLocale}
-            className="h-9 px-3.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white/90 dark:bg-[#1A1C22] text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shadow-xs"
+            className="h-9 px-3.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white/90 dark:bg-[#1A1C22] text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs"
           >
-            <Globe className="w-3.5 h-3.5 text-slate-500" />
             <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
           </button>
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white/90 dark:bg-[#1A1C22] text-slate-700 dark:text-slate-200 flex items-center justify-center shadow-xs"
+            className="w-9 h-9 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white/90 dark:bg-[#1A1C22] text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-xs"
             aria-label="Toggle Theme"
           >
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
@@ -319,10 +300,10 @@ export function AuthView() {
       </header>
 
       {/* Main Mobile-First Pastel Hero + White Sheet */}
-      <div className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:grid lg:grid-cols-12 lg:items-center gap-6">
+      <div className="flex-1 min-h-0 w-full px-4 sm:px-8 lg:px-12 py-2 sm:py-3 flex flex-col justify-center lg:grid lg:grid-cols-12 lg:items-center gap-4 lg:gap-8">
         {/* Visual Pastel Arcs Hero (inspired by Screen 1) */}
         <div className="lg:col-span-6 flex flex-col items-center text-center">
-          <div className="relative w-full max-w-sm h-48 sm:h-60 flex items-end justify-center overflow-hidden">
+          <div className="relative w-full max-w-sm h-28 sm:h-40 lg:h-52 flex items-end justify-center overflow-hidden">
             <div className="absolute inset-0 flex items-end justify-center">
               <PastelArcsBackdrop />
             </div>
@@ -330,23 +311,23 @@ export function AuthView() {
               src={HERO_IMG}
               alt={schoolTitle}
               referrerPolicy="no-referrer"
-              className="relative z-10 w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover border-4 border-white dark:border-[#1A1C22] shadow-lg mb-2"
+              className="relative z-10 w-24 h-24 sm:w-32 sm:h-32 lg:w-40 lg:h-40 rounded-full object-cover border-4 border-white dark:border-[#1A1C22] shadow-lg mb-1"
             />
           </div>
 
-          <h2 className="mt-3 text-xl sm:text-3xl font-bold text-[#1A1C22] dark:text-white tracking-tight text-balance">
-            {locale === 'ar' ? 'أهلاً بك في يومك الدراسي الجديد' : 'Ready to Start Your School Day'}
+          <h2 className="mt-2 text-lg sm:text-2xl lg:text-3xl font-bold text-[#1A1C22] dark:text-white tracking-tight text-balance">
+            {locale === 'ar' ? 'منظومة الإدارة المدرسية' : 'School Management System'}
           </h2>
-          <p className="mt-2 max-w-sm text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+          <p className="mt-1 max-w-md text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
             {locale === 'ar'
-              ? 'إدارة متكاملة للطلاب، الحضور، الدرجات، والأقساط المالية بتجربة سريعة ومريحة.'
-              : 'Seamless student records, attendance, grades, and tuition management in one mobile-first space.'}
+              ? 'بوابة الطلاب، الكادر التدريسي، الحضور، الدرجات، والأقساط الدراسية.'
+              : 'Portal for students, faculty, attendance, grades, and tuition records.'}
           </p>
         </div>
 
         {/* White Elevated Sheet Card */}
-        <div className="lg:col-span-6 w-full max-w-md mx-auto">
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[34px] p-6 sm:p-8 shadow-xl">
+        <div className="lg:col-span-6 w-full max-w-lg mx-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[30px] p-5 sm:p-6 shadow-xl">
             {checking ? (
               <div className="space-y-4">
                 <div className="h-6 w-48 bg-slate-100 dark:bg-slate-800 rounded-2xl animate-pulse" />
@@ -366,9 +347,8 @@ export function AuthView() {
                 <button
                   type="button"
                   onClick={loadBootstrapStatus}
-                  className="w-full h-12 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold flex items-center justify-center gap-2 transition-opacity"
+                  className="w-full h-12 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold flex items-center justify-center transition-opacity"
                 >
-                  <RotateCcw className="w-4 h-4" />
                   <span>إعادة المحاولة</span>
                 </button>
               </div>
@@ -394,66 +374,50 @@ export function AuthView() {
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       اسم مدير المدرسة الكامل
                     </label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-slate-400 absolute top-4 start-4" />
-                      <input
-                        type="text"
-                        required
-                        value={adminName}
-                        onChange={(e) => setAdminName(e.target.value)}
-                        placeholder="مثال: محمد حامد"
-                        className={ICON_INPUT_CLASS}
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={adminName}
+                      onChange={(e) => setAdminName(e.target.value)}
+                      placeholder="مثال: محمد حامد"
+                      className={INPUT_CLASS}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       رقم الهاتف (لتسجيل الدخول)
                     </label>
-                    <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-400 absolute top-4 start-4" />
-                      <input
-                        type="tel"
-                        required
-                        dir="ltr"
-                        value={adminPhone}
-                        onChange={(e) => setAdminPhone(e.target.value)}
-                        placeholder="07700000000"
-                        className={`${ICON_INPUT_CLASS} tabular-nums`}
-                      />
-                    </div>
+                    <input
+                      type="tel"
+                      required
+                      dir="ltr"
+                      value={adminPhone}
+                      onChange={(e) => setAdminPhone(e.target.value)}
+                      placeholder="07700000000"
+                      className={`${INPUT_CLASS} tabular-nums`}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       كلمة المرور (6 أحرف على الأقل)
                     </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute top-4 start-4" />
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        value={adminPassword}
-                        onChange={(e) => setAdminPassword(e.target.value)}
-                        className={ICON_INPUT_CLASS}
-                      />
-                    </div>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={adminPassword}
+                      onChange={(e) => setAdminPassword(e.target.value)}
+                      className={INPUT_CLASS}
+                    />
                   </div>
 
                   <div className="pt-1">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full h-14 px-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold flex items-center justify-between transition-opacity disabled:opacity-60"
+                      className="w-full h-12 px-5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold flex items-center justify-center transition-opacity disabled:opacity-60"
                     >
-                      <span className="w-10 h-10 rounded-full bg-white dark:bg-[#161618] text-[#161618] dark:text-white flex items-center justify-center shrink-0">
-                        <Check className="w-4 h-4" />
-                      </span>
                       <span>{loading ? 'جاري التأسيس...' : 'إنشاء حساب المدير والبدء'}</span>
-                      <span className="flex items-center -space-x-2 rtl:space-x-reverse pe-2 opacity-75">
-                        <ChevronIcon className="w-4 h-4" />
-                        <ChevronIcon className="w-4 h-4" />
-                      </span>
                     </button>
                   </div>
                 </form>
@@ -482,45 +446,36 @@ export function AuthView() {
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       {locale === 'ar' ? 'رقم الهاتف' : 'Phone Number'}
                     </label>
-                    <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-400 absolute top-4 start-4" />
-                      <input
-                        type="tel"
-                        required
-                        dir="ltr"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="07701234567"
-                        className={`${ICON_INPUT_CLASS} tabular-nums`}
-                      />
-                    </div>
+                    <input
+                      type="tel"
+                      required
+                      dir="ltr"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="07701234567"
+                      className={`${INPUT_CLASS} tabular-nums`}
+                    />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       {locale === 'ar' ? 'كلمة المرور أو الرمز المؤقت' : 'Password or One-Time PIN'}
                     </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute top-4 start-4" />
-                      <input
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className={ICON_INPUT_CLASS}
-                      />
-                    </div>
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className={INPUT_CLASS}
+                    />
                   </div>
 
                   <div className="pt-1">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full h-14 px-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold flex items-center justify-between transition-opacity disabled:opacity-60 shadow-md"
+                      className="w-full h-12 px-5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold flex items-center justify-center transition-opacity disabled:opacity-60 shadow-md"
                     >
-                      <span className="w-10 h-10 rounded-full bg-white dark:bg-[#161618] text-[#161618] dark:text-white flex items-center justify-center shrink-0">
-                        <Check className="w-4 h-4" />
-                      </span>
                       <span>
                         {loading
                           ? locale === 'ar'
@@ -529,10 +484,6 @@ export function AuthView() {
                           : locale === 'ar'
                             ? 'تسجيل الدخول'
                             : 'Continue'}
-                      </span>
-                      <span className="flex items-center -space-x-2 rtl:space-x-reverse pe-2 opacity-75">
-                        <ChevronIcon className="w-4 h-4" />
-                        <ChevronIcon className="w-4 h-4" />
                       </span>
                     </button>
                   </div>

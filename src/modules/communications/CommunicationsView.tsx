@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileDown, Mail, Plus, Upload } from 'lucide-react';
 import { ROLE_LABELS } from '../../../shared/i18n';
 import { hasPermission } from '../../../shared/permissions';
 import type { AdminMessage, Announcement, AuthUser, GradeLevel, Section, Stage } from '../../../shared/types';
@@ -144,7 +143,7 @@ export function CommunicationsView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الإعلانات والرسائل الإدارية"
         subtitle="الإعلانات المدرسية المخصصة والرسائل الرسمية من الإدارة إلى المستخدمين (داخل التطبيق فقط)"
@@ -154,27 +153,25 @@ export function CommunicationsView() {
               <button
                 type="button"
                 onClick={() => setShowAddAnn(true)}
-                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <Plus className="w-4 h-4" />
-                <span>نشر إعلان</span>
+                نشر إعلان
               </button>
             )}
             {canMessage && (
               <button
                 type="button"
                 onClick={() => setShowAddMsg(true)}
-                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
               >
-                <Mail className="w-4 h-4" />
-                <span>رسالة إدارية لمستخدم</span>
+                رسالة إدارية لمستخدم
               </button>
             )}
           </div>
         }
       />
 
-      <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
+      <div className="shrink-0 flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
         <button
           type="button"
           onClick={() => setTab('announcements')}
@@ -205,11 +202,11 @@ export function CommunicationsView() {
         announcements.length === 0 ? (
           <EmptyState title="لا توجد إعلانات منشورة" />
         ) : (
-          <div className="space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 gap-3.5 content-start pe-1">
             {announcements.map((a) => (
               <div
                 key={a.id}
-                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-2.5 shadow-xs"
+                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-2 shadow-xs"
               >
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-base font-bold">{a.title}</h3>
@@ -229,10 +226,9 @@ export function CommunicationsView() {
                     <button
                       type="button"
                       onClick={() => openAttachment(a.attachmentUrl!, a.attachmentName)}
-                      className="text-teal-800 dark:text-teal-400 hover:underline flex items-center gap-1"
+                      className="text-teal-800 dark:text-teal-400 hover:underline"
                     >
-                      <FileDown className="w-3.5 h-3.5" />
-                      <span>{a.attachmentName || 'المرفق'}</span>
+                      {a.attachmentName || 'المرفق'}
                     </button>
                   )}
                 </div>
@@ -243,11 +239,11 @@ export function CommunicationsView() {
       ) : messages.length === 0 ? (
         <EmptyState title="لا توجد رسائل إدارية" />
       ) : (
-        <div className="space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 gap-3.5 content-start pe-1">
           {messages.map((m) => (
             <div
               key={m.id}
-              className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-2 shadow-xs"
+              className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-2 shadow-xs"
             >
               <div className="flex items-center justify-between">
                 <div className="font-bold text-sm">{m.subject}</div>
@@ -328,8 +324,7 @@ export function CommunicationsView() {
               ))}
             </select>
           </div>
-          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs cursor-pointer">
-            <Upload className="w-3.5 h-3.5" />
+          <label className="inline-flex items-center px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs cursor-pointer">
             <span>{annForm.attachmentName || 'إرفاق صورة أو ملف (R2)'}</span>
             <input type="file" className="hidden" onChange={handleUploadAttachment} />
           </label>

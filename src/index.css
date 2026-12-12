@@ -8,6 +8,13 @@
     --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
   html {
     font-family: var(--font-arabic), var(--font-latin);
     scroll-behavior: smooth;
@@ -23,44 +30,38 @@
   }
 }
 
-/* Mobile-First Warm Off-White & Pastel Canvas */
+/* Mobile-First Warm Off-White & Solid Canvas */
 .app-canvas {
   background-color: #f7f7f5;
-  background-image:
-    radial-gradient(circle at top right, rgba(251, 207, 178, 0.25), transparent 55%),
-    radial-gradient(circle at 12% 18%, rgba(212, 232, 217, 0.22), transparent 45%);
 }
 
 .dark .app-canvas {
   background-color: #111216;
-  background-image:
-    radial-gradient(circle at top right, rgba(45, 72, 62, 0.16), transparent 55%),
-    radial-gradient(circle at 12% 18%, rgba(76, 48, 66, 0.14), transparent 45%);
 }
 
-/* Reference Pastel Card Surfaces */
+/* Reference Flat Pastel Card Surfaces */
 .pastel-sage-sand {
-  background: linear-gradient(135deg, #e2f1df 0%, #efe8d4 100%);
+  background-color: #e6efe4;
 }
 
 .dark .pastel-sage-sand {
-  background: linear-gradient(135deg, #1f2e26 0%, #2a271f 100%);
+  background-color: #1f2d25;
 }
 
 .pastel-blush-rose {
-  background: linear-gradient(135deg, #fce3ed 0%, #f5ddfb 100%);
+  background-color: #fce6f0;
 }
 
 .dark .pastel-blush-rose {
-  background: linear-gradient(135deg, #2d1f28 0%, #291e30 100%);
+  background-color: #2c1f28;
 }
 
 .pastel-sky-ice {
-  background: linear-gradient(135deg, #e3f0fc 0%, #edf4ff 100%);
+  background-color: #e6f0fa;
 }
 
 .dark .pastel-sky-ice {
-  background: linear-gradient(135deg, #1b2734 0%, #1e2433 100%);
+  background-color: #1b2633;
 }
 
 /* Mobile-First Utilities */
@@ -101,6 +102,14 @@
   @page {
     size: A4 portrait;
     margin: 12mm;
+  }
+
+  html,
+  body,
+  #root,
+  main {
+    height: auto !important;
+    overflow: visible !important;
   }
 
   body,

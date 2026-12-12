@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Clock, X } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { AttendanceRecord, Section, Student, Subject } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -138,13 +137,13 @@ export function AttendanceView() {
   const lateCount = records.filter((r) => r.status === 'late').length;
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الحضور والغياب للطلاب"
         subtitle="تسجيل الحضور اليدوي حسب الصف والشعبة، إشعارات فورية لولي الأمر، وسجل كامل للتغييرات"
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full shadow-xs">
           {canMark && (
             <button
@@ -232,15 +231,17 @@ export function AttendanceView() {
       </div>
 
       {loading ? (
-        <LoadingSkeleton rows={5} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={5} />
+        </div>
       ) : tab === 'mark' && canMark ? (
         students.length === 0 ? (
           <EmptyState title="لا يوجد طلاب في هذه الشعبة" />
         ) : (
-          <div className="space-y-4">
-            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-0 flex flex-col gap-3">
+            <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">الرقم المدرسي</th>
                     <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -262,42 +263,39 @@ export function AttendanceView() {
                               onClick={() =>
                                 setStatusMap((p) => ({ ...p, [st.id]: { ...p[st.id], status: 'present' } }))
                               }
-                              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 border ${
+                              className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${
                                 current === 'present'
                                   ? 'bg-emerald-700 text-white border-emerald-700'
                                   : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>حاضر</span>
+                              حاضر
                             </button>
                             <button
                               type="button"
                               onClick={() =>
                                 setStatusMap((p) => ({ ...p, [st.id]: { ...p[st.id], status: 'absent' } }))
                               }
-                              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 border ${
+                              className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${
                                 current === 'absent'
                                   ? 'bg-rose-700 text-white border-rose-700'
                                   : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
-                              <X className="w-3.5 h-3.5" />
-                              <span>غائب</span>
+                              غائب
                             </button>
                             <button
                               type="button"
                               onClick={() =>
                                 setStatusMap((p) => ({ ...p, [st.id]: { ...p[st.id], status: 'late' } }))
                               }
-                              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 border ${
+                              className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${
                                 current === 'late'
                                   ? 'bg-amber-600 text-white border-amber-600'
                                   : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
-                              <Clock className="w-3.5 h-3.5" />
-                              <span>متأخر</span>
+                              متأخر
                             </button>
                           </div>
                         </td>
@@ -321,12 +319,12 @@ export function AttendanceView() {
                 </tbody>
               </table>
             </div>
-            <div className="flex justify-end">
+            <div className="shrink-0 flex justify-end">
               <button
                 type="button"
                 disabled={saving}
                 onClick={saveAttendance}
-                className="px-6 py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold disabled:opacity-60"
+                className="px-6 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold disabled:opacity-60"
               >
                 {saving ? 'جاري الحفظ...' : 'حفظ سجل الحضور'}
               </button>
@@ -337,9 +335,9 @@ export function AttendanceView() {
         logs.length === 0 ? (
           <EmptyState title="لا توجد تعديلات مسجلة في الحضور" />
         ) : (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الطالب</th>
                   <th className="text-start py-3 px-4">التاريخ</th>
@@ -365,28 +363,26 @@ export function AttendanceView() {
           </div>
         )
       ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            <StatCard label="أيام الحضور" value={presentCount} tone="green" icon={<Check className="w-4 h-4" />} />
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
+          <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <StatCard label="أيام الحضور" value={presentCount} tone="green" />
             <StatCard
               label="أيام الغياب"
               value={absentCount}
               tone={absentCount > 0 ? 'red' : 'neutral'}
-              icon={<X className="w-4 h-4" />}
             />
             <StatCard
               label="حالات التأخير"
               value={lateCount}
               tone={lateCount > 0 ? 'amber' : 'neutral'}
-              icon={<Clock className="w-4 h-4" />}
             />
           </div>
           {records.length === 0 ? (
             <EmptyState title="لا توجد سجلات حضور في هذا الشهر" />
           ) : (
-            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+            <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">التاريخ</th>
                     <th className="text-start py-3 px-4">الطالب</th>

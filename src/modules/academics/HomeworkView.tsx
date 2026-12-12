@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileDown, Plus, Upload } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { Homework, Section, Subject } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -93,7 +92,7 @@ export function HomeworkView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الواجبات المدرسية"
         subtitle="نشر الواجبات مع المرفقات والصور ومواعيد التسليم (عرض للقراءة للطلاب وأولياء الأمور)"
@@ -102,55 +101,59 @@ export function HomeworkView() {
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
             >
-              <Plus className="w-4 h-4" />
-              <span>نشر واجب جديد</span>
+              نشر واجب جديد
             </button>
           )
         }
       />
 
       {loading ? (
-        <LoadingSkeleton rows={4} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={4} />
+        </div>
       ) : homeworks.length === 0 ? (
         <EmptyState title="لا توجد واجبات مدرسية منشورة حالياً" />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {homeworks.map((hw) => (
-            <div
-              key={hw.id}
-              className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-3 shadow-xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs text-slate-500">
-                    {hw.subjectNameAr} · {hw.gradeNameAr} - شعبة {hw.sectionName}
+        <div className="flex-1 min-h-0 overflow-y-auto pe-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {homeworks.map((hw) => (
+              <div
+                key={hw.id}
+                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-2.5 shadow-xs flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs text-slate-500 truncate">
+                        {hw.subjectNameAr} · {hw.gradeNameAr} - شعبة {hw.sectionName}
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold mt-0.5 truncate">{hw.title}</h3>
+                    </div>
+                    <span className="text-xs font-medium text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
+                      التسليم: {hw.dueDate}
+                    </span>
                   </div>
-                  <h3 className="text-base font-bold mt-1">{hw.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line line-clamp-4">
+                    {hw.details}
+                  </p>
                 </div>
-                <span className="text-xs font-medium text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
-                  التسليم: {hw.dueDate}
-                </span>
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                  <span>المدرس: {hw.teacherName}</span>
+                  {hw.attachmentUrl && (
+                    <button
+                      type="button"
+                      onClick={() => openAttachment(hw.attachmentUrl!, hw.attachmentName)}
+                      className="text-teal-800 dark:text-teal-400 font-semibold hover:underline"
+                    >
+                      {hw.attachmentName || 'تحميل المرفق'}
+                    </button>
+                  )}
+                </div>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                {hw.details}
-              </p>
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-                <span>المدرس: {hw.teacherName}</span>
-                {hw.attachmentUrl && (
-                  <button
-                    type="button"
-                    onClick={() => openAttachment(hw.attachmentUrl!, hw.attachmentName)}
-                    className="text-teal-800 dark:text-teal-400 font-semibold hover:underline flex items-center gap-1"
-                  >
-                    <FileDown className="w-3.5 h-3.5" />
-                    <span>{hw.attachmentName || 'تحميل المرفق'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -206,8 +209,7 @@ export function HomeworkView() {
                 className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs tabular-nums"
               />
             </div>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
+            <label className="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs cursor-pointer">
               <span>{form.attachmentName || 'إرفاق ملف / صورة'}</span>
               <input type="file" className="hidden" onChange={handleFileUpload} />
             </label>

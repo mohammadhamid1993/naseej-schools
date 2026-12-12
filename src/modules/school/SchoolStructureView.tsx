@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, Plus } from 'lucide-react';
 import type { AcademicYear, GradeLevel, Section, Stage, Subject } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -170,7 +169,7 @@ export function SchoolStructureView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الهيكل الدراسي والسنوات الدراسية"
         subtitle="إدارة المراحل (الابتدائية والمتوسطة والإعدادية)، الصفوف، الشعب، المواد، والأرشفة السنوية"
@@ -179,32 +178,29 @@ export function SchoolStructureView() {
             <button
               type="button"
               onClick={() => setShowSectionModal(true)}
-              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
             >
-              <Plus className="w-4 h-4" />
-              <span>إضافة شعبة</span>
+              إضافة شعبة
             </button>
             <button
               type="button"
               onClick={() => setShowSubjectModal(true)}
-              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
             >
-              <Plus className="w-4 h-4" />
-              <span>إضافة مادة</span>
+              إضافة مادة
             </button>
             <button
               type="button"
               onClick={() => setShowYearModal(true)}
-              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
             >
-              <Archive className="w-4 h-4" />
-              <span>سنة دراسية جديدة</span>
+              سنة دراسية جديدة
             </button>
           </div>
         }
       />
 
-      <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit overflow-x-auto max-w-full shadow-xs">
+      <div className="shrink-0 flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit overflow-x-auto max-w-full shadow-xs">
         {(
           [
             ['stages', 'المراحل والصفوف'],
@@ -231,12 +227,12 @@ export function SchoolStructureView() {
       {loading ? (
         <LoadingSkeleton rows={5} />
       ) : tab === 'stages' ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
+          <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-3">
             {stages.map((st) => (
               <div
                 key={st.id}
-                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 flex items-center justify-between shadow-xs"
+                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 flex items-center justify-between shadow-xs"
               >
                 <div>
                   <div className="text-sm font-bold">{st.nameAr}</div>
@@ -257,9 +253,9 @@ export function SchoolStructureView() {
             ))}
           </div>
 
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[220px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">المرحلة</th>
                   <th className="text-start py-3 px-4">الصف الدراسي</th>
@@ -291,9 +287,9 @@ export function SchoolStructureView() {
           </div>
         </div>
       ) : tab === 'sections' ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">المرحلة</th>
                 <th className="text-start py-3 px-4">الصف</th>
@@ -316,9 +312,9 @@ export function SchoolStructureView() {
           </table>
         </div>
       ) : tab === 'subjects' ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الصف</th>
                 <th className="text-start py-3 px-4">المادة</th>
@@ -341,9 +337,9 @@ export function SchoolStructureView() {
           </table>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">السنة الدراسية</th>
                 <th className="text-start py-3 px-4">من تاريخ</th>

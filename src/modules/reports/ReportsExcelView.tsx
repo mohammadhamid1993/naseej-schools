@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Download, Printer, Upload } from 'lucide-react';
 import type { FinancialLedgerEntry, StaffProfile, Student, TuitionPlan } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -125,7 +124,7 @@ export function ReportsExcelView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="التقارير وتبادل بيانات Excel"
         subtitle="تصدير تقارير المدرسة بصيغة Excel وPDF، واستيراد البيانات مع التحقق والمعاينة قبل الحفظ"
@@ -133,66 +132,62 @@ export function ReportsExcelView() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
           >
-            <Printer className="w-4 h-4" />
-            <span>طباعة التقرير</span>
+            طباعة التقرير
           </button>
         }
       />
 
       {/* Export Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-3 shadow-xs">
+      <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-2.5 shadow-xs">
           <div className="text-sm font-bold">بيانات الطلاب والسجلات</div>
           <p className="text-xs text-slate-500">تصدير قائمة الطلاب مع الصف والشعبة وأولياء الأمور بصيغة XLSX.</p>
           <button
             type="button"
             onClick={handleExportStudents}
-            className="w-full py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            className="w-full py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
           >
-            <Download className="w-4 h-4" />
-            <span>تصدير Excel الطلاب</span>
+            تصدير Excel الطلاب
           </button>
         </div>
 
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-3 shadow-xs">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-2.5 shadow-xs">
           <div className="text-sm font-bold">بيانات المدرسين والموظفين</div>
           <p className="text-xs text-slate-500">تصدير جدول الكادر الوظيفي والتخصصات والرواتب بصيغة XLSX.</p>
           <button
             type="button"
             onClick={handleExportStaff}
-            className="w-full py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            className="w-full py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
           >
-            <Download className="w-4 h-4" />
-            <span>تصدير Excel الكادر</span>
+            تصدير Excel الكادر
           </button>
         </div>
 
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-3 shadow-xs">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-2.5 shadow-xs">
           <div className="text-sm font-bold">الأقساط والسجل المالي</div>
           <p className="text-xs text-slate-500">تصدير كشوفات الأقساط والديون وحركة الصندوق بصيغة XLSX.</p>
           <button
             type="button"
             onClick={handleExportFinance}
-            className="w-full py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            className="w-full py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
           >
-            <Download className="w-4 h-4" />
-            <span>تصدير التقارير المالية</span>
+            تصدير التقارير المالية
           </button>
         </div>
       </div>
 
       {/* Safe Excel Import with Validation & Preview */}
-      <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-6 space-y-4 shadow-xs">
-        <div>
+      <div className="flex-1 min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 flex flex-col gap-3 shadow-xs overflow-hidden">
+        <div className="shrink-0">
           <h2 className="text-base font-bold">استيراد بيانات من ملف Excel (.xlsx)</h2>
           <p className="text-xs text-slate-500 mt-1">
             يتم فحص الحقول الناقصة والتكرارات وعرض معاينة كاملة قبل تأكيد الحفظ في قاعدة البيانات.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="shrink-0 flex flex-wrap items-center gap-3">
           <select
             value={importType}
             onChange={(e) => {
@@ -205,16 +200,15 @@ export function ReportsExcelView() {
             <option value="staff">استيراد الموظفين (fullName, phone, jobTitle, baseSalary)</option>
           </select>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold cursor-pointer">
-            <Upload className="w-4 h-4" />
+          <label className="inline-flex items-center px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold cursor-pointer">
             <span>اختيار ملف Excel للفحص والمعاينة</span>
             <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileSelect} />
           </label>
         </div>
 
         {preview && (
-          <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800">
-            <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+          <div className="flex-1 min-h-0 flex flex-col gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="shrink-0 flex flex-wrap items-center gap-4 text-xs tabular-nums">
               <span>إجمالي الصفوف: <strong>{preview.totalRows}</strong></span>
               <span className="text-emerald-700 dark:text-emerald-400">
                 صالحة للاستيراد: <strong>{preview.validRows.length}</strong>
@@ -225,7 +219,7 @@ export function ReportsExcelView() {
             </div>
 
             {preview.errors.length > 0 && (
-              <div className="p-3 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300 space-y-1 max-h-40 overflow-y-auto">
+              <div className="shrink-0 p-3 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300 space-y-1 max-h-32 overflow-y-auto">
                 {preview.errors.map((err, i) => (
                   <div key={i}>
                     صف {err.row}: {err.message}
@@ -235,10 +229,10 @@ export function ReportsExcelView() {
             )}
 
             {preview.validRows.length > 0 && (
-              <div className="space-y-3">
-                <div className="max-h-60 overflow-auto border border-slate-200/70 dark:border-slate-800 rounded-[22px]">
+              <div className="flex-1 min-h-0 flex flex-col gap-3">
+                <div className="flex-1 min-h-[160px] overflow-auto border border-slate-200/70 dark:border-slate-800 rounded-[22px]">
                   <table className="w-full text-xs">
-                    <thead className="bg-[#F7F7F5] dark:bg-[#111216]">
+                    <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216]">
                       <tr>
                         {Object.keys(preview.validRows[0]).map((col) => (
                           <th key={col} className="text-start py-2 px-3">
@@ -265,7 +259,7 @@ export function ReportsExcelView() {
                   type="button"
                   disabled={committing}
                   onClick={handleCommitImport}
-                  className="px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                  className="shrink-0 w-fit px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
                 >
                   {committing ? 'جاري الاستيراد...' : `تأكيد استيراد ${preview.validRows.length} سجل`}
                 </button>

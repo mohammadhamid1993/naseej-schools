@@ -6,20 +6,15 @@ import {
   Briefcase,
   Building2,
   Calendar,
-  CheckCheck,
   ClipboardCheck,
-  Download,
   FileSpreadsheet,
   FileText,
-  Globe,
   GraduationCap,
   Home,
   LayoutGrid,
-  LogOut,
   Menu,
   MessageSquare,
   Moon,
-  RefreshCw,
   Search,
   Settings,
   Shield,
@@ -28,7 +23,6 @@ import {
   UserCheck,
   Users,
   Wallet,
-  WifiOff,
   X,
 } from 'lucide-react';
 import { ROLE_LABELS } from '../../../shared/i18n';
@@ -44,7 +38,6 @@ interface NavItem {
   shortAr: string;
   shortEn: string;
   icon: React.ComponentType<{ className?: string }>;
-  bubbleClass: string;
   requiredAny?: Permission[];
 }
 
@@ -56,7 +49,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الرئيسية',
     shortEn: 'Home',
     icon: Home,
-    bubbleClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
   },
   {
     id: 'school_structure',
@@ -65,7 +57,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الهيكل',
     shortEn: 'Structure',
     icon: Building2,
-    bubbleClass: 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300',
     requiredAny: ['academics.manage_structure', 'school.manage_years_archive'],
   },
   {
@@ -75,7 +66,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الطلاب',
     shortEn: 'Students',
     icon: GraduationCap,
-    bubbleClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
     requiredAny: ['students.view_all', 'students.manage'],
   },
   {
@@ -85,7 +75,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الأهالي',
     shortEn: 'Parents',
     icon: Users,
-    bubbleClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
     requiredAny: ['parents.manage'],
   },
   {
@@ -95,7 +84,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الكادر',
     shortEn: 'Staff',
     icon: Briefcase,
-    bubbleClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
     requiredAny: ['staff.view', 'staff.manage'],
   },
   {
@@ -105,7 +93,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الحضور',
     shortEn: 'Attend',
     icon: UserCheck,
-    bubbleClass: 'bg-lime-50 text-lime-700 dark:bg-lime-950/60 dark:text-lime-300',
   },
   {
     id: 'exams',
@@ -114,7 +101,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الدرجات',
     shortEn: 'Grades',
     icon: Award,
-    bubbleClass: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300',
   },
   {
     id: 'homework',
@@ -123,7 +109,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الواجبات',
     shortEn: 'Tasks',
     icon: BookOpen,
-    bubbleClass: 'bg-pink-50 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300',
   },
   {
     id: 'schedules',
@@ -132,7 +117,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الجداول',
     shortEn: 'Schedule',
     icon: Calendar,
-    bubbleClass: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300',
   },
   {
     id: 'behavior',
@@ -141,7 +125,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'السلوك',
     shortEn: 'Behavior',
     icon: ClipboardCheck,
-    bubbleClass: 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300',
   },
   {
     id: 'finance',
@@ -150,7 +133,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'المالية',
     shortEn: 'Finance',
     icon: Wallet,
-    bubbleClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     requiredAny: ['finance.manage', 'finance.view_reports', 'finance.view_own_or_children'],
   },
   {
@@ -160,7 +142,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'التواصل',
     shortEn: 'Messages',
     icon: MessageSquare,
-    bubbleClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
   },
   {
     id: 'documents',
@@ -169,7 +150,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الوثائق',
     shortEn: 'PDFs',
     icon: FileText,
-    bubbleClass: 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
     requiredAny: ['documents.issue_official'],
   },
   {
@@ -179,7 +159,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'التقارير',
     shortEn: 'Reports',
     icon: FileSpreadsheet,
-    bubbleClass: 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300',
     requiredAny: ['excel.import_export', 'finance.view_reports', 'attendance.view_reports'],
   },
   {
@@ -189,7 +168,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'البحث',
     shortEn: 'Search',
     icon: Search,
-    bubbleClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
     requiredAny: ['search.global'],
   },
   {
@@ -199,7 +177,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الأمان',
     shortEn: 'Security',
     icon: Shield,
-    bubbleClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
     requiredAny: ['users.manage_accounts', 'password_reset.handle', 'audit.view', 'backup.manage'],
   },
   {
@@ -209,7 +186,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'الإعدادات',
     shortEn: 'Settings',
     icon: Settings,
-    bubbleClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
     requiredAny: ['school.manage_settings'],
   },
   {
@@ -219,7 +195,6 @@ const NAV_ITEMS: NavItem[] = [
     shortAr: 'التطبيق',
     shortEn: 'App',
     icon: Smartphone,
-    bubbleClass: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/60 dark:text-fuchsia-300',
   },
 ];
 
@@ -331,10 +306,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const userInitial = (user?.fullName || 'ن').trim().charAt(0);
 
   return (
-    <div className="min-h-screen flex text-[#1A1C22] dark:text-slate-100">
+    <div className="h-[100dvh] w-full overflow-hidden flex text-[#1A1C22] dark:text-slate-100">
       {/* Desktop Sidebar (lg+) */}
-      <aside className="no-print hidden lg:flex lg:w-72 lg:flex-col lg:shrink-0 bg-white/90 dark:bg-[#1A1C22]/95 backdrop-blur-md border-e border-slate-200/70 dark:border-slate-800 h-screen sticky top-0">
-        <div className="h-16 px-4 flex items-center gap-3 border-b border-slate-200/70 dark:border-slate-800 shrink-0">
+      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-white/90 dark:bg-[#1A1C22]/95 backdrop-blur-md border-e border-slate-200/70 dark:border-slate-800 h-full">
+        <div className="h-14 px-4 flex items-center gap-3 border-b border-slate-200/70 dark:border-slate-800 shrink-0">
           <img
             src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
             alt={schoolName}
@@ -351,26 +326,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1 no-scrollbar">
           {visibleNavItems.map((item) => {
-            const Icon = item.icon;
             const active = activeNav === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveNav(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-xs font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs font-semibold transition-all ${
                   active
                     ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-[#F7F7F5] dark:hover:bg-slate-800/70'
                 }`}
               >
-                <span
-                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                    active ? 'bg-white/15 dark:bg-[#161618]/15' : item.bubbleClass
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </span>
                 <span className="truncate">{locale === 'ar' ? item.labelAr : item.labelEn}</span>
               </button>
             );
@@ -396,9 +363,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void pwa.promptInstall()}
-              className="w-full h-9 flex items-center justify-center gap-2 px-3 rounded-full text-xs font-bold bg-[#161618] text-white dark:bg-white dark:text-[#161618] hover:opacity-90 transition-opacity"
+              className="w-full h-9 flex items-center justify-center px-3 rounded-full text-xs font-bold bg-[#161618] text-white dark:bg-white dark:text-[#161618] hover:opacity-90 transition-opacity"
             >
-              <Download className="w-3.5 h-3.5" />
               <span>{locale === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
             </button>
           )}
@@ -406,9 +372,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={logout}
-            className="w-full h-9 flex items-center justify-center gap-2 px-3 rounded-2xl text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+            className="w-full h-9 flex items-center justify-center px-3 rounded-2xl text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
             <span>{locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>
           </button>
         </div>
@@ -436,7 +401,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-9 h-9 rounded-full bg-[#F7F7F5] dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-500"
+                className="w-9 h-9 rounded-full bg-[#F7F7F5] dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300"
                 aria-label="Close Menu"
               >
                 <X className="w-4 h-4" />
@@ -477,15 +442,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={toggleLocale}
-                  className="h-10 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1 shrink-0"
+                  className="h-10 px-3.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold shrink-0"
                 >
-                  <Globe className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
+                  {locale === 'ar' ? 'EN' : 'AR'}
                 </button>
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0"
                   aria-label="Toggle Theme"
                 >
                   {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
@@ -495,26 +459,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1 no-scrollbar">
               {visibleNavItems.map((item) => {
-                const Icon = item.icon;
                 const active = activeNav === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setActiveNav(item.id)}
-                    className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-2xl text-xs font-semibold transition-all ${
+                    className={`w-full min-h-[44px] flex items-center px-4 py-2 rounded-2xl text-xs font-semibold transition-all ${
                       active
                         ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-sm'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-[#F7F7F5] dark:hover:bg-slate-800/70'
                     }`}
                   >
-                    <span
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                        active ? 'bg-white/15 dark:bg-[#161618]/15' : item.bubbleClass
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
                     <span className="truncate">{locale === 'ar' ? item.labelAr : item.labelEn}</span>
                   </button>
                 );
@@ -529,18 +485,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setMobileMenuOpen(false);
                     void pwa.promptInstall();
                   }}
-                  className="w-full h-10 flex items-center justify-center gap-2 rounded-full text-xs font-bold bg-[#161618] text-white dark:bg-white dark:text-[#161618]"
+                  className="w-full h-10 flex items-center justify-center rounded-full text-xs font-bold bg-[#161618] text-white dark:bg-white dark:text-[#161618]"
                 >
-                  <Download className="w-4 h-4" />
                   <span>{locale === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={logout}
-                className="w-full h-10 flex items-center justify-center gap-2 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30"
+                className="w-full h-10 flex items-center justify-center rounded-full text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30"
               >
-                <LogOut className="w-4 h-4" />
                 <span>{locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>
               </button>
             </div>
@@ -550,14 +504,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content Shell */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         {/* Mobile-First Soft Header */}
-        <header className="no-print sticky top-0 z-30 h-16 px-4 sm:px-6 bg-white/80 dark:bg-[#1A1C22]/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between gap-3">
+        <header className="no-print shrink-0 z-30 h-14 px-4 sm:px-6 bg-white/80 dark:bg-[#1A1C22]/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-10 h-10 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#111216] flex items-center justify-center shrink-0 shadow-xs"
+              className="lg:hidden w-10 h-10 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#111216] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 shadow-xs"
               aria-label="Open Navigation"
             >
               <Menu className="w-4 h-4" />
@@ -606,7 +560,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={openNotificationsDrawer}
-              className="relative w-10 h-10 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#111216] flex items-center justify-center text-slate-700 dark:text-slate-200 shadow-xs"
+              className="relative w-10 h-10 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#111216] flex items-center justify-center text-slate-600 dark:text-slate-300 shadow-xs"
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -620,16 +574,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleLocale}
-              className="hidden lg:flex h-9 items-center gap-1.5 px-3.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111216] text-xs font-semibold text-slate-700 dark:text-slate-200"
+              className="hidden lg:flex h-9 items-center px-3.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111216] text-xs font-semibold text-slate-700 dark:text-slate-200"
             >
-              <Globe className="w-3.5 h-3.5 text-slate-500" />
               <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleTheme}
-              className="hidden lg:flex w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111216] items-center justify-center text-slate-700 dark:text-slate-200"
+              className="hidden lg:flex w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111216] items-center justify-center text-slate-600 dark:text-slate-300"
               aria-label="Toggle Theme"
             >
               {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
@@ -647,16 +600,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 pb-28 lg:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-h-0 w-full px-3 sm:px-5 lg:px-6 pt-3 pb-20 lg:pb-4 flex flex-col overflow-y-auto lg:overflow-hidden">
           {!pwa.isOnline && (
-            <div className="no-print mb-4 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
-              <div className="flex items-center gap-2 font-semibold">
-                <WifiOff className="w-4 h-4 shrink-0" />
-                <span>
-                  {locale === 'ar'
-                    ? 'وضع عدم الاتصال — يتم عرض آخر بيانات محفوظة محلياً (للقراءة فقط)'
-                    : 'Offline Mode — Showing last saved local data (read-only)'}
-                </span>
+            <div className="no-print shrink-0 mb-2.5 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+              <div className="font-semibold">
+                {locale === 'ar'
+                  ? 'وضع عدم الاتصال — يتم عرض آخر بيانات محفوظة محلياً (للقراءة فقط)'
+                  : 'Offline Mode — Showing last saved local data (read-only)'}
               </div>
               {lastSyncAt && (
                 <span className="text-[11px] opacity-80 tabular-nums">
@@ -668,14 +618,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           {pwa.needRefresh && (
-            <div className="no-print mb-4 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
-              <div className="flex items-center gap-2 font-semibold">
-                <RefreshCw className="w-4 h-4 shrink-0" />
-                <span>
-                  {locale === 'ar'
-                    ? 'يتوفر تحديث جديد لتطبيق نسيج مدارس دون مسح بياناتك المحفوظة.'
-                    : 'A new update is ready without erasing local offline data.'}
-                </span>
+            <div className="no-print shrink-0 mb-2.5 px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
+              <div className="font-semibold">
+                {locale === 'ar'
+                  ? 'يتوفر تحديث جديد لتطبيق نسيج مدارس دون مسح بياناتك المحفوظة.'
+                  : 'A new update is ready without erasing local offline data.'}
               </div>
               <button
                 type="button"
@@ -688,20 +635,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           {pwa.canShowInstallBanner && (
-            <div className="no-print mb-4 px-4 py-3.5 rounded-[22px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
-                  <Smartphone className="w-4 h-4" />
+            <div className="no-print shrink-0 mb-2.5 px-3.5 py-2.5 rounded-[20px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-[#1A1C22] dark:text-slate-100 truncate">
+                  {locale === 'ar' ? 'تثبيت تطبيق نسيج مدارس' : 'Install NASEEJ Schools App'}
                 </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#1A1C22] dark:text-slate-100 truncate">
-                    {locale === 'ar' ? 'تثبيت تطبيق نسيج مدارس' : 'Install NASEEJ Schools App'}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {locale === 'ar'
-                      ? 'تشغيل مباشر من الشاشة الرئيسية وحفظ البيانات للعمل دون إنترنت'
-                      : 'Launch directly from home screen with offline data access'}
-                  </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {locale === 'ar'
+                    ? 'تشغيل مباشر من الشاشة الرئيسية وحفظ البيانات للعمل دون إنترنت'
+                    : 'Launch directly from home screen with offline data access'}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -711,15 +653,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => void pwa.promptInstall()}
-                  className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                  className="h-8 px-3.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
                 >
-                  <Download className="w-3.5 h-3.5" />
                   <span>{locale === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={pwa.dismissInstallBanner}
-                  className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500"
+                  className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
                   aria-label="Dismiss Install Banner"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -731,7 +672,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {user &&
             !hasPermission(user.role, 'school.manage_settings') &&
             academicYears.find((y) => y.id === activeYearId)?.status === 'archived' && (
-              <div className="mb-4 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200">
+              <div className="shrink-0 mb-2.5 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200">
                 {locale === 'ar'
                   ? 'أنت تستعرض حالياً أرشيف سنة دراسية سابقة.'
                   : 'You are currently viewing an archived academic year.'}
@@ -746,7 +687,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!isShortLandscape && (
         <nav
           aria-label="Mobile Navigation"
-          className="no-print lg:hidden fixed bottom-3 inset-x-3 z-40 max-w-md mx-auto bg-white/95 dark:bg-[#1A1C22]/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-full p-1.5 shadow-xl flex items-center justify-between gap-1"
+          className="no-print lg:hidden fixed bottom-2.5 inset-x-3 z-40 max-w-md mx-auto bg-white/95 dark:bg-[#1A1C22]/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-full p-1 shadow-xl flex items-center justify-between gap-1"
         >
           {dockItems.map((item) => {
             const Icon = item.icon;
@@ -794,15 +735,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="text-xs font-semibold text-teal-800 dark:text-teal-400 hover:bg-[#F7F7F5] dark:hover:bg-slate-800 flex items-center gap-1 px-2.5 py-1.5 rounded-full"
+                  className="text-xs font-semibold text-teal-800 dark:text-teal-400 hover:bg-[#F7F7F5] dark:hover:bg-slate-800 px-3 py-1.5 rounded-full"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" />
                   <span>{locale === 'ar' ? 'تحديد الكل كمقروء' : 'Mark all read'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setNotifOpen(false)}
-                  className="w-9 h-9 rounded-full bg-[#F7F7F5] dark:bg-slate-800 flex items-center justify-center text-slate-500"
+                  className="w-9 h-9 rounded-full bg-[#F7F7F5] dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
                   aria-label="Close"
                 >
                   <X className="w-4 h-4" />

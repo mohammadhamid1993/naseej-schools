@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError, uploadFileToR2 } from '../../lib/api';
 import { SectionHeader } from '../../components/ui/Primitives';
@@ -71,7 +70,7 @@ export function SchoolSettingsView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="إعدادات وهوية المدرسة"
         subtitle="بيانات المدرسة المستقلة المستخدمة في الواجهات والمستندات والكتب الرسمية"
@@ -79,9 +78,9 @@ export function SchoolSettingsView() {
 
       <form
         onSubmit={handleSave}
-        className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-6 space-y-5 max-w-3xl shadow-xs"
+        className="flex-1 min-h-0 overflow-y-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-5 w-full flex flex-col justify-between gap-4 shadow-xs"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div>
             <label className="block text-xs font-medium mb-1">اسم المدرسة (عربي)</label>
             <input
@@ -179,9 +178,8 @@ export function SchoolSettingsView() {
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-4">
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
-            <Upload className="w-4 h-4" />
+        <div className="shrink-0 pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-4">
+          <label className="inline-flex items-center px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
             <span>تحديث شعار المدرسة (R2)</span>
             <input type="file" accept="image/*" className="hidden" onChange={handleUploadLogo} />
           </label>

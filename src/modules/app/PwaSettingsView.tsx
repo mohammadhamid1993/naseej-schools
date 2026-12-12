@@ -1,17 +1,4 @@
 import React, { useState } from 'react';
-import {
-  Bell,
-  BellOff,
-  CheckCircle2,
-  Download,
-  HardDrive,
-  RefreshCw,
-  Send,
-  Smartphone,
-  Trash2,
-  Wifi,
-  WifiOff,
-} from 'lucide-react';
 import { SectionHeader, StatCard } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 
@@ -149,7 +136,7 @@ export function PwaSettingsView() {
       : 'amber';
 
   return (
-    <div className="space-y-5">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title={isAr ? 'التطبيق والإشعارات والعمل دون إنترنت' : 'App, Push & Offline Storage'}
         subtitle={
@@ -162,21 +149,19 @@ export function PwaSettingsView() {
             type="button"
             onClick={() => void syncNow(false)}
             disabled={!pwa.isOnline || syncBusy}
-            className="h-10 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+            className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
-            <span>{syncBusy ? (isAr ? 'جاري المزامنة...' : 'Syncing...') : isAr ? 'مزامنة الآن' : 'Sync Now'}</span>
+            {syncBusy ? (isAr ? 'جاري المزامنة...' : 'Syncing...') : isAr ? 'مزامنة الآن' : 'Sync Now'}
           </button>
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
           label={isAr ? 'وضع التشغيل' : 'Runtime Mode'}
           value={pwa.isInstalled ? (isAr ? 'تطبيق مثبّت' : 'Installed PWA') : isAr ? 'متصفح الويب' : 'Browser'}
           subtext={formatSyncTime(lastSyncAt, locale)}
           tone="teal"
-          icon={<Smartphone className="w-4 h-4" />}
         />
         <StatCard
           label={isAr ? 'الإشعارات الفورية' : 'Push Alerts'}
@@ -191,44 +176,36 @@ export function PwaSettingsView() {
                 : 'No active devices'
           }
           tone={pushStatTone}
-          icon={<Bell className="w-4 h-4" />}
         />
         <StatCard
           label={isAr ? 'حالة الشبكة' : 'Connectivity'}
           value={pwa.isOnline ? (isAr ? 'متصل' : 'Online') : isAr ? 'دون إنترنت' : 'Offline'}
           subtext={pwa.isDataSaver ? (isAr ? 'توفير البيانات نشط' : 'Data-Saver') : isAr ? 'المزامنة جاهزة' : 'Sync ready'}
           tone={pwa.isOnline ? 'green' : 'amber'}
-          icon={pwa.isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
         />
         <StatCard
           label={isAr ? 'البيانات المحلية' : 'Local Cache'}
           value={formatBytes(storageStats?.localDataBytes ?? 0, locale)}
           subtext={`${storageStats?.datasetsCount ?? 0} ${isAr ? 'مجموعة محفوظة' : 'datasets'}`}
           tone="neutral"
-          icon={<HardDrive className="w-4 h-4" />}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-3 overflow-y-auto lg:overflow-hidden">
         {/* Card 1: Web Push Notifications */}
-        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-5 space-y-4 shadow-xs">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70 dark:border-slate-800">
-            <div className="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
-              <Bell className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
-                {isAr ? 'تنبيهات وإشعارات الجهاز (Web Push)' : 'Device Push Notifications'}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {isAr
-                  ? 'تصلك حتى عند إغلاق المتصفح وتفتح القسم المطلوب مباشرة عند النقر'
-                  : 'Delivered even when closed and deep-link directly to the target section'}
-              </p>
-            </div>
+        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-4 flex flex-col justify-between gap-2.5 min-h-0 shadow-xs">
+          <div className="pb-2 border-b border-slate-200/70 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
+              {isAr ? 'تنبيهات وإشعارات الجهاز (Web Push)' : 'Device Push Notifications'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'تصلك حتى عند إغلاق المتصفح وتفتح القسم المطلوب مباشرة عند النقر'
+                : 'Delivered even when closed and deep-link directly to the target section'}
+            </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1 leading-relaxed">
+          <div className="p-3 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1 leading-relaxed">
             <div className="font-bold text-[#1A1C22] dark:text-slate-100">
               {isAr ? 'تشمل الإشعارات حسب صلاحيتك:' : 'Notifications included for your role:'}
             </div>
@@ -261,24 +238,21 @@ export function PwaSettingsView() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {!pwa.pushSubscribed ? (
               <button
                 type="button"
                 onClick={() => void handleEnablePush()}
                 disabled={pwa.pushBusy || !pwa.pushSupported || !pwa.isOnline}
-                className="h-10 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+                className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold disabled:opacity-50"
               >
-                <Bell className="w-3.5 h-3.5" />
-                <span>
-                  {pwa.pushBusy
-                    ? isAr
-                      ? 'جاري التفعيل...'
-                      : 'Enabling...'
-                    : isAr
-                      ? 'تفعيل الإشعارات الفورية'
-                      : 'Enable Push Notifications'}
-                </span>
+                {pwa.pushBusy
+                  ? isAr
+                    ? 'جاري التفعيل...'
+                    : 'Enabling...'
+                  : isAr
+                    ? 'تفعيل الإشعارات الفورية'
+                    : 'Enable Push Notifications'}
               </button>
             ) : (
               <>
@@ -286,19 +260,17 @@ export function PwaSettingsView() {
                   type="button"
                   onClick={() => void handleTestPush()}
                   disabled={pwa.pushBusy || !pwa.isOnline}
-                  className="h-10 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+                  className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold disabled:opacity-50"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{isAr ? 'إرسال إشعار تجريبي' : 'Send Test Notification'}</span>
+                  {isAr ? 'إرسال إشعار تجريبي' : 'Send Test Notification'}
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleDisablePush()}
                   disabled={pwa.pushBusy}
-                  className="h-10 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                  className="h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                 >
-                  <BellOff className="w-3.5 h-3.5" />
-                  <span>{isAr ? 'إيقاف الإشعارات' : 'Disable Push'}</span>
+                  {isAr ? 'إيقاف الإشعارات' : 'Disable Push'}
                 </button>
               </>
             )}
@@ -306,35 +278,27 @@ export function PwaSettingsView() {
         </section>
 
         {/* Card 2: Installation & App Updates */}
-        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-5 space-y-4 shadow-xs">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70 dark:border-slate-800">
-            <div className="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
-                {isAr ? 'تثبيت التطبيق والتحديثات' : 'App Installation & Updates'}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {isAr
-                  ? 'يدعم Android و iPhone و iPad وأجهزة الكمبيوتر عبر آلية المتصفح الرسمية'
-                  : 'Supports Android, iPhone, iPad, and Desktop via native browser install'}
-              </p>
-            </div>
+        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-4 flex flex-col justify-between gap-2.5 min-h-0 shadow-xs">
+          <div className="pb-2 border-b border-slate-200/70 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
+              {isAr ? 'تثبيت التطبيق والتحديثات' : 'App Installation & Updates'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'يدعم Android و iPhone و iPad وأجهزة الكمبيوتر عبر آلية المتصفح الرسمية'
+                : 'Supports Android, iPhone, iPad, and Desktop via native browser install'}
+            </p>
           </div>
 
           {pwa.isInstalled ? (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'التطبيق مثبّت بالفعل على هذا الجهاز ويعمل كـ تطبيق مستقل.'
-                  : 'The app is already installed and running in standalone mode.'}
-              </span>
+            <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
+              {isAr
+                ? 'التطبيق مثبّت بالفعل على هذا الجهاز ويعمل كـ تطبيق مستقل.'
+                : 'The app is already installed and running in standalone mode.'}
             </div>
           ) : pwa.isIOS ? (
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <div className="space-y-2.5">
+              <div className="p-3 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {isAr
                   ? 'على أجهزة iPhone و iPad يتم التثبيت من متصفح Safari عبر زر المشاركة ثم اختيار «إضافة إلى الشاشة الرئيسية».'
                   : 'On iPhone and iPad, install from Safari using the Share button and selecting "Add to Home Screen".'}
@@ -342,15 +306,14 @@ export function PwaSettingsView() {
               <button
                 type="button"
                 onClick={() => pwa.setShowIOSGuide(true)}
-                className="h-10 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-2"
+                className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isAr ? 'تثبيت التطبيق (خطوات iOS)' : 'Install App (iOS Steps)'}</span>
+                {isAr ? 'تثبيت التطبيق (خطوات iOS)' : 'Install App (iOS Steps)'}
               </button>
             </div>
           ) : pwa.canInstall ? (
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <div className="space-y-2.5">
+              <div className="p-3 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {isAr
                   ? 'التطبيق جاهز للتثبيت المباشر على الشاشة الرئيسية لفتح أسرع واستهلاك بيانات أقل.'
                   : 'This app is ready to install on your home screen or desktop for faster launch and lower bandwidth.'}
@@ -358,21 +321,20 @@ export function PwaSettingsView() {
               <button
                 type="button"
                 onClick={() => void handleInstallClick()}
-                className="h-10 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-2"
+                className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isAr ? 'تثبيت التطبيق' : 'Install App'}</span>
+                {isAr ? 'تثبيت التطبيق' : 'Install App'}
               </button>
             </div>
           ) : (
-            <div className="p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <div className="p-3 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               {isAr
                 ? 'إذا لم يظهر زر التثبيت التلقائي في المتصفح حالياً، افتح قائمة المتصفح (⋮) واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'
                 : 'If the browser prompt is not active, open your browser menu and select "Install app" or "Add to Home Screen".'}
             </div>
           )}
 
-          <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {pwa.needRefresh
                 ? isAr
@@ -386,45 +348,44 @@ export function PwaSettingsView() {
               <button
                 type="button"
                 onClick={() => void pwa.applyAppUpdate()}
-                className="h-9 px-4 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-2"
+                className="h-9 px-4 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>{isAr ? 'تحديث التطبيق الآن' : 'Update App Now'}</span>
+                {isAr ? 'تحديث التطبيق الآن' : 'Update App Now'}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => void handleCheckUpdates()}
                 disabled={checkingUpdate || !pwa.isOnline}
-                className="h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                className="h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
-                <span>{isAr ? 'التحقق من وجود تحديث' : 'Check for Updates'}</span>
+                {checkingUpdate
+                  ? isAr
+                    ? 'جاري التحقق...'
+                    : 'Checking...'
+                  : isAr
+                    ? 'التحقق من وجود تحديث'
+                    : 'Check for Updates'}
               </button>
             )}
           </div>
         </section>
 
         {/* Card 3: Delta Sync & Bandwidth Saving */}
-        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-5 space-y-4 shadow-xs">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70 dark:border-slate-800">
-            <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-              <RefreshCw className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
-                {isAr ? 'العمل دون إنترنت والمزامنة التلقائية' : 'Offline Mode & Smart Delta Sync'}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                {isAr ? 'آخر مزامنة: ' : 'Last sync: '}
-                <span className="font-semibold text-[#1A1C22] dark:text-slate-100">
-                  {formatSyncTime(lastSyncAt, locale)}
-                </span>
-              </p>
-            </div>
+        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-4 flex flex-col justify-between gap-2.5 min-h-0 shadow-xs">
+          <div className="pb-2 border-b border-slate-200/70 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
+              {isAr ? 'العمل دون إنترنت والمزامنة التلقائية' : 'Offline Mode & Smart Delta Sync'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {isAr ? 'آخر مزامنة: ' : 'Last sync: '}
+              <span className="font-semibold text-[#1A1C22] dark:text-slate-100">
+                {formatSyncTime(lastSyncAt, locale)}
+              </span>
+            </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+          <div className="p-3 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1 leading-relaxed">
             <div className="font-bold text-[#1A1C22] dark:text-slate-100">
               {isAr ? 'البيانات المخزنة محلياً حسب صلاحياتك:' : 'Role-scoped offline dataset:'}
             </div>
@@ -436,21 +397,20 @@ export function PwaSettingsView() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <button
               type="button"
               onClick={() => void syncNow(false)}
               disabled={!pwa.isOnline || syncBusy}
-              className="h-10 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+              className="h-9 px-4 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
-              <span>{isAr ? 'مزامنة التغييرات الآن' : 'Sync Delta Now'}</span>
+              {syncBusy ? (isAr ? 'جاري المزامنة...' : 'Syncing...') : isAr ? 'مزامنة التغييرات الآن' : 'Sync Delta Now'}
             </button>
             <button
               type="button"
               onClick={() => void syncNow(true)}
               disabled={!pwa.isOnline || syncBusy}
-              className="h-10 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+              className="h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               {isAr ? 'تحديث كامل للبيانات' : 'Full Resync'}
             </button>
@@ -458,25 +418,20 @@ export function PwaSettingsView() {
         </section>
 
         {/* Card 4: Storage & Cache Management */}
-        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-5 space-y-4 shadow-xs">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70 dark:border-slate-800">
-            <div className="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-              <HardDrive className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
-                {isAr ? 'إدارة مساحة التخزين المؤقت' : 'Local Storage & Cache Control'}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {isAr
-                  ? 'التحكم في حجم البيانات المحفوظة على الهاتف عبر IndexedDB'
-                  : 'Inspect and prune local IndexedDB cache usage'}
-              </p>
-            </div>
+        <section className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-4 flex flex-col justify-between gap-2.5 min-h-0 shadow-xs">
+          <div className="pb-2 border-b border-slate-200/70 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-[#1A1C22] dark:text-slate-100">
+              {isAr ? 'إدارة مساحة التخزين المؤقت' : 'Local Storage & Cache Control'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'التحكم في حجم البيانات المحفوظة على الهاتف عبر IndexedDB'
+                : 'Inspect and prune local IndexedDB cache usage'}
+            </p>
           </div>
 
           <div className="grid grid-cols-2 border border-slate-200/70 dark:border-slate-800 rounded-2xl divide-x divide-x-reverse divide-slate-200/70 dark:divide-slate-800 bg-[#F7F7F5] dark:bg-[#111216] text-xs">
-            <div className="p-3.5">
+            <div className="p-3">
               <div className="text-slate-500 dark:text-slate-400">
                 {isAr ? 'بيانات حسابك المحفوظة' : 'Account Offline Size'}
               </div>
@@ -484,7 +439,7 @@ export function PwaSettingsView() {
                 {formatBytes(storageStats?.localDataBytes ?? 0, locale)}
               </div>
             </div>
-            <div className="p-3.5">
+            <div className="p-3">
               <div className="text-slate-500 dark:text-slate-400">
                 {isAr ? 'حصة المتصفح المستخدمة' : 'Browser Storage Usage'}
               </div>
@@ -498,21 +453,20 @@ export function PwaSettingsView() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <button
               type="button"
               onClick={() => void clearLocalCache(true)}
-              className="h-10 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="h-9 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>{isAr ? 'تنظيف الملفات المؤقتة' : 'Clean Temp Cache'}</span>
+              {isAr ? 'تنظيف الملفات المؤقتة' : 'Clean Temp Cache'}
             </button>
 
             {!confirmClearAll ? (
               <button
                 type="button"
                 onClick={() => setConfirmClearAll(true)}
-                className="h-10 px-4 rounded-full border border-rose-200 dark:border-rose-800/70 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                className="h-9 px-4 rounded-full border border-rose-200 dark:border-rose-800/70 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30"
               >
                 {isAr ? 'مسح البيانات المحلية' : 'Clear Local Offline Data'}
               </button>
@@ -524,14 +478,14 @@ export function PwaSettingsView() {
                     setConfirmClearAll(false);
                     void clearLocalCache(false);
                   }}
-                  className="h-10 px-4 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold"
+                  className="h-9 px-4 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold"
                 >
                   {isAr ? 'تأكيد المسح' : 'Confirm Clear'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(false)}
-                  className="h-10 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-xs"
+                  className="h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 text-xs"
                 >
                   {isAr ? 'إلغاء' : 'Cancel'}
                 </button>

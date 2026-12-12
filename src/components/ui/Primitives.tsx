@@ -11,13 +11,13 @@ export function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div className="min-w-0">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1C22] dark:text-slate-100 text-balance">
+        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#1A1C22] dark:text-slate-100 text-balance">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{subtitle}</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 leading-snug">{subtitle}</p>
         )}
       </div>
       {action && <div className="flex items-center gap-2 shrink-0 flex-wrap">{action}</div>}
@@ -30,22 +30,12 @@ export function StatCard({
   value,
   subtext,
   tone = 'neutral',
-  icon,
 }: {
   label: string;
   value: string | number;
   subtext?: string;
   tone?: 'neutral' | 'teal' | 'green' | 'amber' | 'red';
-  icon?: React.ReactNode;
 }) {
-  const bubbleStyles: Record<string, string> = {
-    neutral: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200',
-    teal: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300',
-    green: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
-    amber: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
-    red: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300',
-  };
-
   const valueStyles: Record<string, string> = {
     neutral: 'text-[#1A1C22] dark:text-white',
     teal: 'text-teal-900 dark:text-teal-300',
@@ -55,21 +45,16 @@ export function StatCard({
   };
 
   return (
-    <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">{label}</div>
-        <div className={`mt-1.5 text-xl sm:text-2xl font-bold tabular-nums tracking-tight ${valueStyles[tone]}`}>
-          {value}
-        </div>
-        {subtext && (
-          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed tabular-nums">
-            {subtext}
-          </div>
-        )}
+    <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[20px] p-3 sm:p-4 shadow-xs flex flex-col justify-center">
+      <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug truncate">
+        {label}
       </div>
-      {icon && (
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${bubbleStyles[tone]}`}>
-          {icon}
+      <div className={`mt-1 text-xl sm:text-2xl font-bold tabular-nums tracking-tight truncate ${valueStyles[tone]}`}>
+        {value}
+      </div>
+      {subtext && (
+        <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-snug tabular-nums truncate">
+          {subtext}
         </div>
       )}
     </div>
@@ -86,14 +71,14 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-8 sm:p-10 text-center shadow-xs">
+    <div className="flex-1 min-h-[180px] flex flex-col items-center justify-center bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-6 sm:p-8 text-center shadow-xs">
       <div className="text-sm sm:text-base font-bold text-[#1A1C22] dark:text-slate-100">{title}</div>
       {description && (
-        <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+        <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
           {description}
         </p>
       )}
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
+      {action && <div className="mt-3.5 flex justify-center">{action}</div>}
     </div>
   );
 }
@@ -156,9 +141,9 @@ export function SimpleBarChart({
     return <div className="text-xs sm:text-sm text-slate-500 py-8 text-center">لا توجد بيانات للعرض</div>;
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {data.map((item, idx) => (
-        <div key={idx} className="space-y-1.5">
+        <div key={idx} className="space-y-1">
           <div className="flex items-center justify-between text-xs gap-2">
             <span className="font-semibold text-[#1A1C22] dark:text-slate-200 truncate max-w-[60%]">
               {item.label}
@@ -168,7 +153,7 @@ export function SimpleBarChart({
               {item.secondaryValue !== undefined ? ` / ${item.secondaryValue.toLocaleString()}` : ''}
             </span>
           </div>
-          <div className="h-2.5 w-full bg-[#F7F7F5] dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5 p-0.5">
+          <div className="h-2 w-full bg-[#F7F7F5] dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5 p-[1.5px]">
             <div
               className="h-full rounded-full bg-[#161618] dark:bg-teal-400 transition-all duration-300"
               style={{ width: `${Math.min(100, (item.value / maxVal) * 100)}%` }}

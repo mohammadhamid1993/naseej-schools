@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Printer } from 'lucide-react';
 import type { AttendanceRecord, FinancialLedgerEntry, Student } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch } from '../../lib/api';
@@ -79,8 +78,8 @@ export function DocumentsView() {
   const principalName = school?.principalName ?? 'مدير المدرسة';
 
   return (
-    <div className="space-y-6">
-      <div className="no-print space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
+      <div className="no-print shrink-0 space-y-2.5">
         <SectionHeader
           title="المستندات الرسمية والطباعة (PDF)"
           subtitle="7 قوالب مدرسية رسمية قابلة للطباعة والتصدير PDF تحمل شعار المدرسة والختم والتوقيع والرقم التسلسلي"
@@ -88,15 +87,14 @@ export function DocumentsView() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
             >
-              <Printer className="w-4 h-4" />
-              <span>طباعة / حفظ بصيغة PDF</span>
+              طباعة / حفظ بصيغة PDF
             </button>
           }
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-3 shadow-xs">
           <select
             value={template}
             onChange={(e) => setTemplate(e.target.value as DocTemplate)}
@@ -151,7 +149,7 @@ export function DocumentsView() {
         </div>
 
         {template === 'official_letter' && (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-3 shadow-xs">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-3 space-y-2.5 shadow-xs">
             <input
               type="text"
               value={letterSubject}
@@ -170,7 +168,8 @@ export function DocumentsView() {
       </div>
 
       {/* Printable Official Document A4 Sheet */}
-      <div className="print-only-area bg-white text-slate-900 border border-slate-300 rounded-lg p-8 sm:p-12 max-w-4xl mx-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto pe-1 print:overflow-visible print:h-auto">
+        <div className="print-only-area bg-white text-slate-900 border border-slate-300 rounded-lg p-6 sm:p-10 max-w-5xl mx-auto">
         {/* Header with Logo, School Name, Serial, Issue Date */}
         <div className="flex items-center justify-between border-b-2 border-teal-900 pb-5">
           <div className="space-y-1">
@@ -411,6 +410,7 @@ export function DocumentsView() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

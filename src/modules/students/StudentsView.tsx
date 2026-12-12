@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeftRight, Plus, Search, Upload, User } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { GradeLevel, Section, Stage, Student } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -174,7 +174,7 @@ export function StudentsView() {
   const gradeSections = sections.filter((s) => s.gradeId === form.gradeId);
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="إدارة ملفات الطلاب"
         subtitle="البيانات الشخصية، الصحية والطوارئ، الرقم المدرسي، ربط ولي الأمر، والسجل الدراسي لجميع السنوات"
@@ -183,31 +183,30 @@ export function StudentsView() {
             <button
               type="button"
               onClick={() => setShowCreate(true)}
-              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
             >
-              <Plus className="w-4 h-4" />
-              <span>تسجيل طالب جديد</span>
+              تسجيل طالب جديد
             </button>
           )
         }
       />
 
       {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row gap-2.5">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute top-3.5 start-4" />
+          <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute top-3.5 start-4" />
           <input
             type="text"
             value={searchQ}
             onChange={(e) => setSearchQ(e.target.value)}
             placeholder="بحث بالاسم أو الرقم المدرسي أو الهاتف..."
-            className="w-full ps-10 pe-4 py-2.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-sm shadow-xs"
+            className="w-full ps-10 pe-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-sm shadow-xs"
           />
         </div>
         <select
           value={filterGradeId}
           onChange={(e) => setFilterGradeId(e.target.value)}
-          className="px-4 py-2.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-sm shadow-xs"
+          className="px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-sm shadow-xs"
         >
           <option value="">جميع الصفوف</option>
           {grades.map((g) => (
@@ -219,7 +218,9 @@ export function StudentsView() {
       </div>
 
       {loading ? (
-        <LoadingSkeleton rows={5} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={5} />
+        </div>
       ) : students.length === 0 ? (
         <EmptyState
           title="لا يوجد طلاب مسجلون في هذه التصفية"
@@ -237,9 +238,9 @@ export function StudentsView() {
           }
         />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الرقم المدرسي</th>
                 <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -258,12 +259,9 @@ export function StudentsView() {
                     <button
                       type="button"
                       onClick={() => openDetail(st.id)}
-                      className="inline-flex items-center gap-2 text-[#1A1C22] dark:text-slate-100 hover:underline text-start"
+                      className="text-[#1A1C22] dark:text-slate-100 hover:underline text-start"
                     >
-                      <span className="w-7 h-7 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
-                        <User className="w-3.5 h-3.5" />
-                      </span>
-                      <span>{st.fullName}</span>
+                      {st.fullName}
                     </button>
                   </td>
                   <td className="py-3 px-4 text-xs">
@@ -306,10 +304,9 @@ export function StudentsView() {
                               notes: '',
                             });
                           }}
-                          className="text-xs text-teal-800 dark:text-teal-400 hover:underline inline-flex items-center gap-1"
+                          className="text-xs text-teal-800 dark:text-teal-400 hover:underline"
                         >
-                          <ArrowLeftRight className="w-3 h-3" />
-                          <span>نقل</span>
+                          نقل
                         </button>
                       )}
                     </div>
@@ -481,8 +478,7 @@ export function StudentsView() {
           </div>
 
           <div className="flex items-center justify-between gap-4">
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium cursor-pointer">
-              <Upload className="w-4 h-4" />
+            <label className="inline-flex items-center px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium cursor-pointer">
               <span>{form.photoUrl ? 'تم رفع الصورة ✓' : 'رفع صورة الطالب (R2)'}</span>
               <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
             </label>
@@ -541,8 +537,8 @@ export function StudentsView() {
                 alt={detail.student.fullName}
                 className="w-20 h-20 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                 fallback={
-                  <div className="w-20 h-20 rounded-md bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
-                    <User className="w-7 h-7" />
+                  <div className="w-20 h-20 rounded-md bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 text-xl font-bold shrink-0">
+                    {detail.student.fullName.trim().charAt(0)}
                   </div>
                 }
               />

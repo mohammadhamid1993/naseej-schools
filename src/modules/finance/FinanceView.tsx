@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Clock, Plus, RotateCcw, TrendingUp, Wallet } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { FinancialLedgerEntry, SalaryRecord, Student, TuitionPlan } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -227,7 +226,7 @@ export function FinanceView() {
       : ledger;
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الإدارة المالية والمحاسبية"
         subtitle="الأقساط الدراسية، الوصولات، الإيرادات والمصروفات، الرواتب، الصندوق، وعكس القيود المحاسبية"
@@ -240,10 +239,9 @@ export function FinanceView() {
                   setPayForm((p) => ({ ...p, idempotencyKey: `pay-${Date.now()}` }));
                   setShowPayModal(true);
                 }}
-                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <Plus className="w-4 h-4" />
-                <span>قبض قسط وإصدار وصل</span>
+                قبض قسط وإصدار وصل
               </button>
               <button
                 type="button"
@@ -265,36 +263,32 @@ export function FinanceView() {
       />
 
       {canReports && report && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatCard
             label="رصيد الصندوق الحالي"
             value={`${report.summary.cashboxBalance.toLocaleString()} د.ع`}
             subtext={`المتوقع: ${report.summary.totalExpectedNet.toLocaleString()} د.ع`}
             tone="teal"
-            icon={<Wallet className="w-4 h-4" />}
           />
           <StatCard
             label="الأقساط المحصلة"
             value={`${report.summary.collectedTuition.toLocaleString()} د.ع`}
             tone="green"
-            icon={<CheckCircle2 className="w-4 h-4" />}
           />
           <StatCard
             label="الديون والمتأخرات"
             value={`${report.summary.outstandingDebts.toLocaleString()} د.ع`}
             tone={report.summary.outstandingDebts > 0 ? 'amber' : 'neutral'}
-            icon={<Clock className="w-4 h-4" />}
           />
           <StatCard
             label="صافي الأرباح (P&L)"
             value={`${report.summary.netProfit.toLocaleString()} د.ع`}
             tone={report.summary.netProfit >= 0 ? 'green' : 'red'}
-            icon={<TrendingUp className="w-4 h-4" />}
           />
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full shadow-xs">
           <button
             type="button"
@@ -348,14 +342,16 @@ export function FinanceView() {
       </div>
 
       {loading ? (
-        <LoadingSkeleton rows={5} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={5} />
+        </div>
       ) : tab === 'tuition' ? (
         visiblePlans.length === 0 ? (
           <EmptyState title="لا توجد خطط أقساط مسجلة حتى الآن" />
         ) : (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الرقم المدرسي</th>
                   <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -392,9 +388,9 @@ export function FinanceView() {
         visibleLedger.length === 0 ? (
           <EmptyState title="لا توجد عمليات مالية مقيدة بعد" />
         ) : (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">التاريخ</th>
                   <th className="text-start py-3 px-4">رقم الوصل</th>
@@ -444,10 +440,9 @@ export function FinanceView() {
                             <button
                               type="button"
                               onClick={() => setReverseTarget(entry)}
-                              className="text-rose-700 dark:text-rose-400 hover:underline inline-flex items-center gap-1"
+                              className="text-rose-700 dark:text-rose-400 hover:underline"
                             >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>عكس القيد</span>
+                              عكس القيد
                             </button>
                           )}
                         </div>
@@ -460,8 +455,8 @@ export function FinanceView() {
           </div>
         )
       ) : tab === 'salaries' && canReports ? (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
+          <div className="shrink-0 flex items-center justify-between gap-3">
             <input
               type="month"
               value={salaryMonth}
@@ -481,9 +476,9 @@ export function FinanceView() {
           {salaries.length === 0 ? (
             <EmptyState title="لم يتم توليد كشف رواتب لهذا الشهر بعد" />
           ) : (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
+            <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">الموظف</th>
                     <th className="text-start py-3 px-4">العنوان الوظيفي</th>
@@ -530,16 +525,18 @@ export function FinanceView() {
         </div>
       ) : (
         report && (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-6 space-y-6 shadow-xs">
-            <h2 className="text-base font-bold">التقرير المالي الشهري (الإيرادات مقابل المصروفات)</h2>
-            <SimpleBarChart
-              data={report.monthlySeries.map((m) => ({
-                label: m.month,
-                value: m.revenue,
-                secondaryValue: m.expense,
-              }))}
-              unit="د.ع"
-            />
+          <div className="flex-1 min-h-0 flex flex-col gap-4 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+            <h2 className="shrink-0 text-base font-bold">التقرير المالي الشهري (الإيرادات مقابل المصروفات)</h2>
+            <div className="flex-1 min-h-0 overflow-y-auto pe-1">
+              <SimpleBarChart
+                data={report.monthlySeries.map((m) => ({
+                  label: m.month,
+                  value: m.revenue,
+                  secondaryValue: m.expense,
+                }))}
+                unit="د.ع"
+              />
+            </div>
           </div>
         )
       )}

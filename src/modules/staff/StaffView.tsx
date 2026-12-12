@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarOff, Plus } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { StaffLeave, StaffProfile } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -88,7 +87,7 @@ export function StaffView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="إدارة المدرسين والموظفين"
         subtitle="ملفات الكادر الأساسية وسجل الإجازات الإداري (بدون نظام حضور وانصراف للكادر)"
@@ -98,20 +97,18 @@ export function StaffView() {
               <button
                 type="button"
                 onClick={() => setShowAddStaff(true)}
-                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <Plus className="w-4 h-4" />
-                <span>إضافة مدرس / موظف</span>
+                إضافة مدرس / موظف
               </button>
             )}
             {canLeaves && (
               <button
                 type="button"
                 onClick={() => setShowAddLeave(true)}
-                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <CalendarOff className="w-4 h-4" />
-                <span>تسجيل إجازة</span>
+                تسجيل إجازة
               </button>
             )}
           </div>
@@ -119,7 +116,7 @@ export function StaffView() {
       />
 
       {canLeaves && (
-        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
+        <div className="shrink-0 flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
           <button
             type="button"
             onClick={() => setTab('directory')}
@@ -146,14 +143,16 @@ export function StaffView() {
       )}
 
       {loading ? (
-        <LoadingSkeleton rows={4} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={4} />
+        </div>
       ) : tab === 'directory' ? (
         staff.length === 0 ? (
           <EmptyState title="لا يوجد مدرسون أو موظفون مسجلون حتى الآن" />
         ) : (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الاسم</th>
                   <th className="text-start py-3 px-4">رقم الهاتف</th>
@@ -185,9 +184,9 @@ export function StaffView() {
       ) : leaves.length === 0 ? (
         <EmptyState title="لا توجد إجازات مسجلة" />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الموظف</th>
                 <th className="text-start py-3 px-4">نوع الإجازة</th>

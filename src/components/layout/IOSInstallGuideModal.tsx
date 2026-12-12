@@ -1,5 +1,5 @@
 import React from 'react';
-import { PlusSquare, Share, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export function IOSInstallGuideModal() {
@@ -17,7 +17,7 @@ export function IOSInstallGuideModal() {
           <button
             type="button"
             onClick={() => pwa.setShowIOSGuide(false)}
-            className="w-9 h-9 rounded-full bg-[#F7F7F5] dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-[#1A1C22] dark:hover:text-white"
+            className="w-9 h-9 rounded-full bg-[#F7F7F5] dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#1A1C22] dark:hover:text-white"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -25,27 +25,27 @@ export function IOSInstallGuideModal() {
         </div>
         <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
           <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800">
-            <div className="w-9 h-9 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
-              <Share className="w-4 h-4" />
-            </div>
+            <span className="w-7 h-7 rounded-full bg-[#161618] dark:bg-white text-white dark:text-[#161618] text-xs font-bold tabular-nums flex items-center justify-center shrink-0">
+              1
+            </span>
             <div>
               <div className="font-bold text-[#1A1C22] dark:text-slate-100">
-                {locale === 'ar' ? '1. اضغط على زر المشاركة (Share)' : '1. Tap the Share icon'}
+                {locale === 'ar' ? 'اضغط على زر المشاركة (Share)' : 'Tap the Share button'}
               </div>
               <p className="mt-0.5">
                 {locale === 'ar'
-                  ? 'افتح شريط الأدوات في متصفح Safari واضغط على أيقونة المشاركة في الأسفل.'
-                  : 'In Safari toolbar, tap the Share icon at the bottom of the screen.'}
+                  ? 'افتح شريط الأدوات في متصفح Safari واضغط على زر المشاركة في الأسفل.'
+                  : 'In Safari toolbar, tap the Share button at the bottom of the screen.'}
               </p>
             </div>
           </div>
           <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200/70 dark:border-slate-800">
-            <div className="w-9 h-9 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
-              <PlusSquare className="w-4 h-4" />
-            </div>
+            <span className="w-7 h-7 rounded-full bg-[#161618] dark:bg-white text-white dark:text-[#161618] text-xs font-bold tabular-nums flex items-center justify-center shrink-0">
+              2
+            </span>
             <div>
               <div className="font-bold text-[#1A1C22] dark:text-slate-100">
-                {locale === 'ar' ? '2. اختر «إضافة إلى الشاشة الرئيسية»' : '2. Choose "Add to Home Screen"'}
+                {locale === 'ar' ? 'اختر «إضافة إلى الشاشة الرئيسية»' : 'Choose "Add to Home Screen"'}
               </div>
               <p className="mt-0.5">
                 {locale === 'ar'

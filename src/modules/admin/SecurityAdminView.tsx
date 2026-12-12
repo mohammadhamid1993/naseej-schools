@@ -1,17 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  CheckCircle,
-  Copy,
-  DatabaseBackup,
-  Download,
-  ExternalLink,
-  KeyRound,
-  MessageCircle,
-  Plus,
-  RotateCcw,
-  ShieldAlert,
-  XCircle,
-} from 'lucide-react';
 import { ROLE_LABELS } from '../../../shared/i18n';
 import { hasPermission } from '../../../shared/permissions';
 import type {
@@ -239,7 +226,7 @@ export function SecurityAdminView() {
     : '';
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الحسابات والأمان وسجل العمليات والنسخ الاحتياطي"
         subtitle="إدارة الحسابات بالأدوار الستة الثابتة، إصدار رموز استعادة كلمة المرور وإرسالها يدوياً عبر واتساب، سجل العمليات، والنسخ الاحتياطي (D1 + R2)"
@@ -249,27 +236,25 @@ export function SecurityAdminView() {
               <button
                 type="button"
                 onClick={() => setShowAddUser(true)}
-                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <Plus className="w-4 h-4" />
-                <span>إنشاء حساب مستخدم</span>
+                إنشاء حساب مستخدم
               </button>
             )}
             {canBackup && tab === 'backups' && (
               <button
                 type="button"
                 onClick={handleCreateBackup}
-                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
               >
-                <DatabaseBackup className="w-4 h-4" />
-                <span>إنشاء نسخة احتياطية يدوية الآن</span>
+                إنشاء نسخة احتياطية يدوية الآن
               </button>
             )}
           </div>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
+      <div className="shrink-0 flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
         {canUsers && (
           <button
             type="button"
@@ -327,9 +312,9 @@ export function SecurityAdminView() {
       {loading ? (
         <LoadingSkeleton rows={5} />
       ) : tab === 'users' ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الاسم الكامل</th>
                 <th className="text-start py-3 px-4">رقم الهاتف</th>
@@ -365,9 +350,9 @@ export function SecurityAdminView() {
         resets.length === 0 ? (
           <EmptyState title="لا توجد طلبات استعادة كلمة مرور حالياً" />
         ) : (
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">هاتف الحساب</th>
                   <th className="text-start py-3 px-4">صاحب الحساب / ولي الأمر</th>
@@ -400,20 +385,18 @@ export function SecurityAdminView() {
                           <button
                             type="button"
                             onClick={() => handleIssueResetPin(r.id)}
-                            className="px-3.5 py-1.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            className="px-3.5 py-1.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold"
                           >
-                            <KeyRound className="w-3.5 h-3.5" />
-                            <span>{r.status === 'issued' ? 'إعادة توليد رمز + واتساب' : 'توليد رمز مؤقت'}</span>
+                            {r.status === 'issued' ? 'إعادة توليد رمز + واتساب' : 'توليد رمز مؤقت'}
                           </button>
                         )}
                         {r.status === 'pending' && (
                           <button
                             type="button"
                             onClick={() => handleRejectReset(r.id)}
-                            className="px-3 py-1.5 rounded-full border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-xs font-semibold inline-flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-full border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-xs font-semibold"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>رفض</span>
+                            رفض
                           </button>
                         )}
                       </div>
@@ -425,14 +408,13 @@ export function SecurityAdminView() {
           </div>
         )
       ) : tab === 'audit' ? (
-        <div className="space-y-3">
-          <div className="p-3.5 rounded-[22px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2 shadow-xs">
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>سجل العمليات محمي وغير قابل للحذف أو التعديل من أي مستخدم بما في ذلك مدير المدرسة.</span>
+        <div className="flex-1 min-h-0 flex flex-col gap-2.5">
+          <div className="shrink-0 p-3 rounded-[22px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 shadow-xs">
+            سجل العمليات محمي وغير قابل للحذف أو التعديل من أي مستخدم بما في ذلك مدير المدرسة.
           </div>
-          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الوقت</th>
                   <th className="text-start py-3 px-4">المستخدم والدور</th>
@@ -467,9 +449,9 @@ export function SecurityAdminView() {
           description="يعمل النسخ التلقائي يومياً عبر Cloudflare Cron Trigger، ويمكنك إنشاء نسخة يدوية الآن."
         />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">التاريخ</th>
                 <th className="text-start py-3 px-4">النوع والحماية</th>
@@ -495,26 +477,23 @@ export function SecurityAdminView() {
                       <button
                         type="button"
                         onClick={() => handleVerifyBackup(b.id)}
-                        className="text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                        className="text-emerald-700 dark:text-emerald-400 hover:underline"
                       >
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        <span>فحص السلامة</span>
+                        فحص السلامة
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadBackup(b.id)}
-                        className="text-teal-800 dark:text-teal-400 hover:underline inline-flex items-center gap-1"
+                        className="text-teal-800 dark:text-teal-400 hover:underline"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>تنزيل</span>
+                        تنزيل
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRestoreBackup(b.id)}
-                        className="text-rose-700 dark:text-rose-400 hover:underline inline-flex items-center gap-1"
+                        className="text-rose-700 dark:text-rose-400 hover:underline"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>استعادة</span>
+                        استعادة
                       </button>
                     </div>
                   </td>
@@ -628,11 +607,9 @@ export function SecurityAdminView() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleMarkWhatsAppOpened(issuedPinInfo.requestId)}
-                  className="flex-1 py-2.5 px-4 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center"
                 >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>إرسال عبر واتساب</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  إرسال عبر واتساب
                 </a>
               ) : (
                 <span className="flex-1 py-2.5 px-4 rounded-full bg-slate-200 text-slate-500 text-xs text-center">
@@ -646,10 +623,9 @@ export function SecurityAdminView() {
                   navigator.clipboard?.writeText(issuedPinInfo.whatsappMessage);
                   showToast('success', 'تم نسخ الرسالة والرمز');
                 }}
-                className="py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <Copy className="w-3.5 h-3.5" />
-                <span>نسخ الرسالة</span>
+                نسخ الرسالة
               </button>
             </div>
           </div>

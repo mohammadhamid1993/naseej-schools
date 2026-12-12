@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Plus, Printer } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { ExamType, Section, Student, StudentGrade, Subject } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -200,7 +199,7 @@ export function ExamsGradesView() {
     : subjects;
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الامتحانات والدرجات والنتائج"
         subtitle="إدخال درجات جماعي وفق النظام العراقي المرن، احتساب المعدل والنجاح، واعتماد النتائج قبل النشر"
@@ -210,27 +209,25 @@ export function ExamsGradesView() {
               <button
                 type="button"
                 onClick={handleApproveSectionGrades}
-                className="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>اعتماد ونشر النتائج</span>
+                اعتماد ونشر النتائج
               </button>
             )}
             {canManageStructure && (
               <button
                 type="button"
                 onClick={() => setShowAddExamType(true)}
-                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <Plus className="w-4 h-4" />
-                <span>نوع امتحان جديد</span>
+                نوع امتحان جديد
               </button>
             )}
           </div>
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full overflow-x-auto max-w-full shadow-xs">
           {canEnter && (
             <button
@@ -317,15 +314,17 @@ export function ExamsGradesView() {
       </div>
 
       {loading ? (
-        <LoadingSkeleton rows={5} />
+        <div className="flex-1 min-h-0">
+          <LoadingSkeleton rows={5} />
+        </div>
       ) : tab === 'entry' && canEnter ? (
         students.length === 0 ? (
           <EmptyState title="لا يوجد طلاب في هذه الشعبة" />
         ) : (
-          <div className="space-y-4">
-            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+          <div className="flex-1 min-h-0 flex flex-col gap-3">
+            <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">الرقم المدرسي</th>
                     <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -370,11 +369,11 @@ export function ExamsGradesView() {
                 </tbody>
               </table>
             </div>
-            <div className="flex justify-end">
+            <div className="shrink-0 flex justify-end">
               <button
                 type="button"
                 onClick={handleSaveBulkGrades}
-                className="px-6 py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold"
+                className="px-6 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold"
               >
                 حفظ درجات الجدول
               </button>
@@ -382,9 +381,9 @@ export function ExamsGradesView() {
           </div>
         )
       ) : tab === 'settings' && canManageStructure ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
+        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">نوع الامتحان</th>
                 <th className="text-start py-3 px-4">التصنيف</th>
@@ -405,9 +404,9 @@ export function ExamsGradesView() {
           </table>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
           {canEnter && students.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="shrink-0 flex items-center gap-3">
               <select
                 value={transcriptStudentId}
                 onChange={(e) => setTranscriptStudentId(Number(e.target.value))}
@@ -423,10 +422,9 @@ export function ExamsGradesView() {
                 <button
                   type="button"
                   onClick={() => setActiveNav('documents')}
-                  className="px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
-                  <Printer className="w-4 h-4" />
-                  <span>إصدار كشف رسمي PDF</span>
+                  إصدار كشف رسمي PDF
                 </button>
               )}
             </div>
@@ -438,8 +436,8 @@ export function ExamsGradesView() {
               description="تظهر النتائج للطلاب وأولياء الأمور فور اعتمادها رسمياً من إدارة المدرسة."
             />
           ) : (
-            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-6 space-y-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex-1 min-h-0 flex flex-col gap-4 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h2 className="text-lg font-bold">{transcript.student.fullName}</h2>
                   <p className="text-xs text-slate-500">
@@ -460,9 +458,9 @@ export function ExamsGradesView() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="flex-1 min-h-[200px] lg:min-h-0 overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                  <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
                     <tr>
                       <th className="text-start py-2.5 px-3">المادة</th>
                       <th className="text-start py-2.5 px-3">تفاصيل الامتحانات</th>
