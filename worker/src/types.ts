@@ -31,6 +31,13 @@ export interface R2Bucket {
   list(options?: { prefix?: string }): Promise<{ objects: Array<{ key: string; size: number }> }>;
 }
 
+export interface KVNamespace {
+  get(key: string): Promise<string | null>;
+  get<T = unknown>(key: string, type: 'json'): Promise<T | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
 export interface AssetsFetcher {
   fetch(request: Request): Promise<Response>;
 }
@@ -38,6 +45,7 @@ export interface AssetsFetcher {
 export interface WorkerEnv {
   DB: D1Database;
   BUCKET: R2Bucket;
+  KV?: KVNamespace;
   ASSETS?: AssetsFetcher;
   SESSION_SECRET?: string;
   SCHOOL_INSTANCE_CODE?: string;

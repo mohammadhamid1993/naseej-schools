@@ -1,5 +1,6 @@
 import { requireAuth, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
+import { invalidateSchoolConfigCache } from '../lib/kv';
 import { errorResponse, jsonResponse, type RequestContext } from '../types';
 
 export async function handleSchoolRoutes(
@@ -79,6 +80,8 @@ export async function handleSchoolRoutes(
       previousValue: prev,
       newValue: body,
     });
+
+    await invalidateSchoolConfigCache(env);
 
     return jsonResponse({ ok: true });
   }

@@ -5,11 +5,12 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer as createViteServer } from 'vite';
 import workerApp from './worker/src/index';
-import type { D1Database, D1PreparedStatement, R2Bucket, WorkerEnv } from './worker/src/types';
+import type { D1Database, D1PreparedStatement, KVNamespace, R2Bucket, WorkerEnv } from './worker/src/types';
 
 const DATA_DIR = path.resolve(process.cwd(), '.naseej-data');
 const DB_PATH = path.join(DATA_DIR, 'd1-local.sqlite');
 const R2_DIR = path.join(DATA_DIR, 'r2');
+const KV_PATH = path.join(DATA_DIR, 'kv-local.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(R2_DIR, { recursive: true });
@@ -182,9 +183,60 @@ function createR2Adapter(): R2Bucket {
   };
 }
 
+function createKVAdapter(): KVNamespace {
+  const readStore = (): Record<string, { value: string; expiresAt?: number }> => {
+    try {
+      if (!fs.existsSync(KV_PATH)) return {};
+      return JSON.parse(fs.readFileSync(KV_PATH, 'utf-8')) as Record<string, { value: string; expiresAt?: number }>;
+    } catch {
+      return {};
+    }
+  };
+  const writeStore = (store: Record<string, { value: string; expiresAt?: number }>) => {
+    fs.writeFileSync(KV_PATH, JSON.stringify(store));
+  };
+
+  return {
+    async get<T = unknown>(key: string, type?: 'json'): Promise<any> {
+      const store = readStore();
+      const entry = store[key];
+      if (!entry) return null;
+      if (entry.expiresAt && entry.expiresAt <= Date.now()) {
+        delete store[key];
+        writeStore(store);
+        return null;
+      }
+      if (type === 'json') {
+        try {
+          return JSON.parse(entry.value) as T;
+        } catch {
+          return null;
+        }
+      }
+      return entry.value;
+    },
+    async put(key: string, value: string, options?: { expirationTtl?: number }) {
+      const store = readStore();
+      store[key] = {
+        value,
+        expiresAt: options?.expirationTtl ? Date.now() + options.expirationTtl * 1000 : undefined,
+      };
+      writeStore(store);
+    },
+    async delete(key: string) {
+      const store = readStore();
+      if (key in store) {
+        delete store[key];
+        writeStore(store);
+      }
+    },
+  };
+}
+
 const workerEnv: WorkerEnv = {
   DB: createD1Adapter(sqlite),
   BUCKET: createR2Adapter(),
+  KV: createKVAdapter(),
   SESSION_SECRET: process.env.SESSION_SECRET,
   SCHOOL_INSTANCE_CODE: process.env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
   BACKUP_ENCRYPTION_KEY: process.env.BACKUP_ENCRYPTION_KEY,

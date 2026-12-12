@@ -8,7 +8,7 @@ import { handleOperationRoutes, runBackupSnapshot } from './routes/operations';
 import { handleSchoolRoutes } from './routes/school';
 import { handleStaffRoutes } from './routes/staff';
 import { handleStudentRoutes } from './routes/students';
-import { errorResponse, type WorkerEnv } from './types';
+import { errorResponse, jsonResponse, type WorkerEnv } from './types';
 
 function resolveAllowedCorsOrigin(request: Request, url: URL, env: WorkerEnv): string | null {
   const origin = request.headers.get('Origin');
@@ -78,6 +78,43 @@ export default {
         headers.set('Vary', 'Origin');
       }
       return new Response(null, { status: 204, headers });
+    }
+
+    if (url.pathname === '/api/health' && request.method === 'GET') {
+      let dbOk = false;
+      let bucketOk = false;
+      let kvOk = false;
+      try {
+        const row = await env.DB.prepare('SELECT 1 as ok').first<{ ok: number }>();
+        dbOk = row?.ok === 1;
+      } catch {
+        dbOk = false;
+      }
+      try {
+        await env.BUCKET.list({ prefix: 'health-check/' });
+        bucketOk = true;
+      } catch {
+        bucketOk = false;
+      }
+      try {
+        if (env.KV) {
+          await env.KV.get('health:ping');
+          kvOk = true;
+        }
+      } catch {
+        kvOk = false;
+      }
+      return withCorsHeaders(
+        jsonResponse(
+          {
+            ok: dbOk && bucketOk,
+            instanceCode: env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
+            bindings: { DB: dbOk, BUCKET: bucketOk, KV: kvOk },
+          },
+          dbOk && bucketOk ? 200 : 503
+        ),
+        allowedOrigin
+      );
     }
 
     try {

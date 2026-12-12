@@ -7,6 +7,7 @@ import {
   generateRandomToken,
   sha256Hex,
 } from '../lib/crypto';
+import { invalidateSchoolConfigCache } from '../lib/kv';
 import { errorResponse, jsonResponse, type RequestContext, type WorkerEnv } from '../types';
 
 const ALLOWED_UPLOAD_MIMES = new Set([
@@ -935,6 +936,8 @@ export async function handleOperationRoutes(
       entityType: 'backups',
       entityId: body.backupId,
     });
+
+    await invalidateSchoolConfigCache(env);
 
     return jsonResponse({ ok: true });
   }

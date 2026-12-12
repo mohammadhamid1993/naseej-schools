@@ -9,6 +9,14 @@ import {
   hashSessionToken,
   verifyPassword,
 } from '../lib/crypto';
+import {
+  checkAuthRateLimit,
+  clearAuthFailure,
+  getCachedSchoolConfig,
+  invalidateSchoolConfigCache,
+  recordAuthFailure,
+  setCachedSchoolConfig,
+} from '../lib/kv';
 import { errorResponse, jsonResponse, methodNotAllowedResponse, type RequestContext } from '../types';
 
 function formatWhatsAppE164(phone: string): string {
@@ -38,15 +46,21 @@ export async function handleAuthRoutes(
 
   if (path === '/api/auth/bootstrap-status' && method === 'GET') {
     const countRow = await env.DB.prepare(`SELECT COUNT(*) as cnt FROM users`).first<{ cnt: number }>();
-    const school = await env.DB.prepare(
-      `SELECT id, school_name_ar as schoolNameAr, school_name_en as schoolNameEn,
-              instance_code as instanceCode, principal_name as principalName,
-              phone, email, address, city, logo_url as logoUrl, stamp_url as stampUrl,
-              signature_text as signatureText, currency,
-              passing_score_default as passingScoreDefault, max_score_default as maxScoreDefault,
-              updated_at as updatedAt
-       FROM school_config WHERE id = 1`
-    ).first();
+    let school = await getCachedSchoolConfig<Record<string, unknown>>(env);
+    if (!school) {
+      school = await env.DB.prepare(
+        `SELECT id, school_name_ar as schoolNameAr, school_name_en as schoolNameEn,
+                instance_code as instanceCode, principal_name as principalName,
+                phone, email, address, city, logo_url as logoUrl, stamp_url as stampUrl,
+                signature_text as signatureText, currency,
+                passing_score_default as passingScoreDefault, max_score_default as maxScoreDefault,
+                updated_at as updatedAt
+         FROM school_config WHERE id = 1`
+      ).first();
+      if (school) {
+        await setCachedSchoolConfig(env, school);
+      }
+    }
     return jsonResponse({ needsSetup: (countRow?.cnt ?? 0) === 0, school });
   }
 
@@ -83,6 +97,7 @@ export async function handleAuthRoutes(
       .run();
 
     await env.DB.prepare(`UPDATE school_config SET principal_name = ? WHERE id = 1`).bind(fullName).run();
+    await invalidateSchoolConfigCache(env);
 
     const userId = res.meta.last_row_id;
     const rawToken = generateRandomToken(32);
@@ -130,6 +145,15 @@ export async function handleAuthRoutes(
       return errorResponse('يرجى إدخال رقم الهاتف وكلمة المرور', 'Phone and password required', 400);
     }
 
+    const loginRl = await checkAuthRateLimit(env, 'login', phone, 10);
+    if (loginRl.blocked) {
+      return errorResponse(
+        'تم تجاوز الحد المسموح لمحاولات الدخول. يرجى المحاولة بعد 15 دقيقة.',
+        'Too many failed login attempts. Try again later.',
+        429
+      );
+    }
+
     const dbUser = await env.DB.prepare(
       `SELECT id, phone, full_name as fullName, role, password_hash as passwordHash,
               is_active as isActive, must_change_password as mustChangePassword,
@@ -150,6 +174,7 @@ export async function handleAuthRoutes(
       }>();
 
     if (!dbUser || !dbUser.isActive) {
+      await recordAuthFailure(env, 'login', phone);
       return errorResponse('بيانات الدخول غير صحيحة أو الحساب معطل', 'Invalid credentials or inactive account', 401);
     }
 
@@ -197,8 +222,11 @@ export async function handleAuthRoutes(
     }
 
     if (!valid) {
+      await recordAuthFailure(env, 'login', phone);
       return errorResponse('بيانات الدخول غير صحيحة', 'Invalid phone or password', 401);
     }
+
+    await clearAuthFailure(env, 'login', phone);
 
     const rawToken = generateRandomToken(32);
     const tokenHash = await hashSessionToken(rawToken, env.SESSION_SECRET);
@@ -238,6 +266,15 @@ export async function handleAuthRoutes(
       return errorResponse('يرجى إدخال رقم الهاتف ورمز الاستعادة المؤقت', 'Phone and recovery code required', 400);
     }
 
+    const otpRl = await checkAuthRateLimit(env, 'otp', phone, 6);
+    if (otpRl.blocked) {
+      return errorResponse(
+        'تم تجاوز محاولات التحقق من الرمز المؤقت. يرجى الانتظار 15 دقيقة.',
+        'Too many verification attempts.',
+        429
+      );
+    }
+
     const dbUser = await env.DB.prepare(
       `SELECT id, phone, full_name as fullName, role, is_active as isActive,
               avatar_url as avatarUrl, created_at as createdAt
@@ -255,6 +292,7 @@ export async function handleAuthRoutes(
       }>();
 
     if (!dbUser || !dbUser.isActive) {
+      await recordAuthFailure(env, 'otp', phone);
       return errorResponse('بيانات التحقق غير صحيحة أو الحساب معطل', 'Invalid code or inactive account', 401);
     }
 
@@ -272,13 +310,17 @@ export async function handleAuthRoutes(
       !resetRow.otpExpiresAt ||
       new Date(resetRow.otpExpiresAt).getTime() <= Date.now()
     ) {
+      await recordAuthFailure(env, 'otp', phone);
       return errorResponse('رمز الاستعادة غير موجود أو منتهي الصلاحية', 'Recovery code invalid or expired', 401);
     }
 
     const otpMatches = await verifyPassword(code, resetRow.otpHash);
     if (!otpMatches) {
+      await recordAuthFailure(env, 'otp', phone);
       return errorResponse('رمز الاستعادة المؤقت غير صحيح', 'Invalid recovery code', 401);
     }
+
+    await clearAuthFailure(env, 'otp', phone);
 
     await env.DB.prepare(`UPDATE users SET must_change_password = 1 WHERE id = ?`).bind(dbUser.id).run();
     await env.DB.prepare(
@@ -412,6 +454,16 @@ export async function handleAuthRoutes(
     if (phone.length < 7) {
       return errorResponse('يرجى إدخال رقم هاتف صحيح', 'Valid phone number required', 400);
     }
+
+    const resetRl = await checkAuthRateLimit(env, 'reset_req', phone, 5);
+    if (resetRl.blocked) {
+      return errorResponse(
+        'تم إرسال عدة طلبات استعادة لهذا الرقم مؤخراً. يرجى انتظار رد الإدارة.',
+        'Too many password reset requests for this phone',
+        429
+      );
+    }
+    await recordAuthFailure(env, 'reset_req', phone);
 
     const foundUser = await env.DB.prepare(`SELECT id, full_name, role FROM users WHERE phone = ?`)
       .bind(phone)

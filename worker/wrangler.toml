@@ -1,4 +1,5 @@
-name = "naseej-al-mumayizeen-worker"
+name = "naseej-schools"
+account_id = "27f3128bb325386c16158d4617065b66"
 main = "src/index.ts"
 compatibility_date = "2026-01-01"
 
@@ -19,6 +20,10 @@ migrations_dir = "migrations"
 binding = "BUCKET"
 bucket_name = "naseej-schools"
 
+[[kv_namespaces]]
+binding = "KV"
+id = "63856ac766be4e21af0dff8d4ef627b9"
+
 # Daily automated backup at 02:00 UTC (05:00 Baghdad time)
 [triggers]
 crons = ["0 2 * * *"]
@@ -29,4 +34,3 @@ directory = "../dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
-

@@ -14,7 +14,7 @@ import { hasPermission } from '../shared/permissions';
 import type { Announcement, AppNotification, AuthUser, Homework, Student } from '../shared/types';
 
 // Configure your deployed Cloudflare Worker URL in EXPO_PUBLIC_API_URL
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://naseej-schools.mohamadha644.workers.dev';
 
 I18nManager.allowRTL(true);
 
