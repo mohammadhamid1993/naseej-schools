@@ -53,7 +53,7 @@ export async function apiFetch<T = unknown>(
   if (!res.ok) {
     if (res.status === 405) {
       throw new ApiError(
-        'تعذر تنفيذ الطلب (HTTP 405): مسار /api/* لم يصل إلى Cloudflare Worker. تأكد من نشر الـ Worker أو ربط خدمة API_WORKER في Pages.',
+        'تعذر تنفيذ الطلب (HTTP 405): مسار /api/* لم يصل إلى Cloudflare Worker. تأكد من تفعيل run_worker_first = ["/api/*"] ونشر الـ Worker.',
         405,
         'HTTP 405 Method Not Allowed'
       );

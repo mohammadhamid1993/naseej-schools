@@ -1,0 +1,36 @@
+name = "naseej-schools"
+account_id = "27f3128bb325386c16158d4617065b66"
+main = "worker/src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+SCHOOL_INSTANCE_CODE = "AL_MUMAYIZEEN_01"
+
+# Production Secrets (configure in Cloudflare Worker Settings -> Variables and Secrets, or via wrangler secret put):
+# - SESSION_SECRET
+# - BACKUP_ENCRYPTION_KEY
+
+[[d1_databases]]
+binding = "DB"
+database_name = "naseej-schools"
+database_id = "623c7287-f9ce-4433-9b5a-6c274635fd67"
+migrations_dir = "worker/migrations"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "naseej-schools"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "63856ac766be4e21af0dff8d4ef627b9"
+
+# Daily automated backup at 02:00 UTC (05:00 Baghdad time)
+[triggers]
+crons = ["0 2 * * *"]
+
+# Serve built React SPA assets from Cloudflare Workers Assets while always routing /api/* to Worker first
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
