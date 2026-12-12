@@ -181,7 +181,7 @@ export function StaffView() {
       ) : leaves.length === 0 ? (
         <EmptyState title="لا توجد إجازات مسجلة" />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
               <tr>

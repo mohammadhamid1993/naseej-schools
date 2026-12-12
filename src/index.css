@@ -11,6 +11,7 @@
   html {
     font-family: var(--font-arabic), var(--font-latin);
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html[lang="en"] {
@@ -22,6 +23,77 @@
   }
 }
 
+/* Soft Warm Ivory Canvas with Subtle Corner Apricot Wash (Matches Reference Aesthetic) */
+.app-canvas {
+  background-color: #f7f7f5;
+  background-image: radial-gradient(70% 48% at 88% 0%, rgba(246, 221, 198, 0.58) 0%, rgba(247, 247, 245, 0) 100%);
+  background-attachment: fixed;
+}
+
+.dark .app-canvas {
+  background-color: #111216;
+  background-image: radial-gradient(65% 45% at 88% 0%, rgba(56, 48, 42, 0.45) 0%, rgba(17, 18, 22, 0) 100%);
+  background-attachment: fixed;
+}
+
+/* Featured Pastel Gradient Cards */
+.pastel-sage-sand {
+  background: linear-gradient(135deg, #bfe4c8 0%, #e0e2ba 54%, #f2dcb6 100%);
+}
+
+.dark .pastel-sage-sand {
+  background: linear-gradient(135deg, #1d2e24 0%, #272b20 54%, #30271d 100%);
+}
+
+.pastel-blush-rose {
+  background: linear-gradient(135deg, #fbd5ec 0%, #fbeaf5 62%, #fff7fb 100%);
+}
+
+.dark .pastel-blush-rose {
+  background: linear-gradient(135deg, #321f2b 0%, #261d25 62%, #1d1c22 100%);
+}
+
+.pastel-sky-ice {
+  background: linear-gradient(135deg, #d7ecfb 0%, #ebf5fc 60%, #f8fcff 100%);
+}
+
+.dark .pastel-sky-ice {
+  background: linear-gradient(135deg, #1b2a36 0%, #1d232d 60%, #1a1c22 100%);
+}
+
+/* Mobile-First Utilities */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Touch Ergonomics on Mobile Viewports */
+@media (max-width: 1023px) {
+  button,
+  a,
+  select,
+  input[type="date"],
+  input[type="month"] {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 /* Official A4 Document Print Styling */
 @media print {
   @page {
@@ -29,8 +101,10 @@
     margin: 12mm;
   }
 
-  body {
+  body,
+  .app-canvas {
     background: #ffffff !important;
+    background-image: none !important;
     color: #0f172a !important;
   }
 

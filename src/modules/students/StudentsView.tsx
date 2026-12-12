@@ -583,7 +583,7 @@ export function StudentsView() {
 
             <div>
               <h3 className="text-xs font-bold text-slate-500 mb-2">السجل الدراسي لجميع السنوات</h3>
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950">
                     <tr>
