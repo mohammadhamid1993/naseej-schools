@@ -1,0 +1,746 @@
+import { requireAuth, requirePermission } from '../lib/auth';
+import { writeAuditLog } from '../lib/audit';
+import { generateRandomToken, hashPassword, sha256Hex } from '../lib/crypto';
+import { errorResponse, jsonResponse, type RequestContext, type WorkerEnv } from '../types';
+
+const ALLOWED_UPLOAD_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export async function runBackupSnapshot(
+  env: WorkerEnv,
+  backupType: 'manual' | 'scheduled_daily',
+  actorName: string
+): Promise<{
+  id: number;
+  checksumSha256: string;
+  recordsCount: number;
+  r2ObjectsCount: number;
+  sizeBytes: number;
+}> {
+  const tables = [
+    'school_config',
+    'academic_years',
+    'stages',
+    'grades',
+    'sections',
+    'subjects',
+    'users',
+    'students',
+    'student_academic_records',
+    'parent_students',
+    'staff_profiles',
+    'teacher_assignments',
+    'staff_leaves',
+    'attendance_records',
+    'attendance_logs',
+    'exam_types',
+    'student_grades',
+    'homeworks',
+    'timetable_slots',
+    'exam_schedules',
+    'behavior_records',
+    'tuition_plans',
+    'financial_ledger',
+    'salary_records',
+    'announcements',
+    'admin_messages',
+    'notifications',
+    'audit_logs',
+  ];
+
+  const databaseDump: Record<string, unknown[]> = {};
+  let recordsCount = 0;
+
+  for (const tbl of tables) {
+    const res = await env.DB.prepare(`SELECT * FROM ${tbl}`).all();
+    databaseDump[tbl] = res.results;
+    recordsCount += res.results.length;
+  }
+
+  // Include R2 files metadata + base64 payloads for non-backup objects so restore covers both D1 and R2!
+  const r2List = await env.STORAGE.list({ prefix: 'uploads/' });
+  const r2Files: Array<{ key: string; contentType: string; base64: string }> = [];
+
+  for (const objMeta of r2List.objects) {
+    const obj = await env.STORAGE.get(objMeta.key);
+    if (obj) {
+      const buf = new Uint8Array(await obj.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      r2Files.push({
+        key: objMeta.key,
+        contentType: obj.httpMetadata?.contentType || 'application/octet-stream',
+        base64: btoa(bin),
+      });
+    }
+  }
+
+  const bundlePayload = {
+    version: '1.0',
+    instanceCode: env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
+    createdAt: new Date().toISOString(),
+    backupType,
+    database: databaseDump,
+    r2Files,
+  };
+
+  const jsonStr = JSON.stringify(bundlePayload);
+  const checksumSha256 = await sha256Hex(jsonStr);
+  const bytes = new TextEncoder().encode(jsonStr);
+  const r2Key = `backups/naseej-backup-${Date.now()}.json`;
+
+  await env.STORAGE.put(r2Key, bytes, { httpMetadata: { contentType: 'application/json' } });
+
+  const ins = await env.DB.prepare(
+    `INSERT INTO backups (backup_type, checksum_sha256, records_count, r2_objects_count, size_bytes, r2_key, created_by_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(backupType, checksumSha256, recordsCount, r2Files.length, bytes.byteLength, r2Key, actorName)
+    .run();
+
+  return {
+    id: ins.meta.last_row_id,
+    checksumSha256,
+    recordsCount,
+    r2ObjectsCount: r2Files.length,
+    sizeBytes: bytes.byteLength,
+  };
+}
+
+export async function handleOperationRoutes(
+  request: Request,
+  url: URL,
+  ctx: RequestContext
+): Promise<Response | null> {
+  const { env, user } = ctx;
+  const path = url.pathname;
+  const method = request.method;
+
+  // ===================== 1. EXECUTIVE DASHBOARD =====================
+  if (path === '/api/dashboard/executive' && method === 'GET') {
+    const err = requirePermission(user, 'dashboard.view_executive');
+    if (err) return err;
+
+    const yearId = Number(url.searchParams.get('academicYearId') || 1);
+    const dateFilter = url.searchParams.get('date') || new Date().toISOString().slice(0, 10);
+
+    const totalStudents = await env.DB.prepare(
+      `SELECT COUNT(*) as cnt FROM student_academic_records sar
+       JOIN students s ON s.id = sar.student_id
+       WHERE sar.academic_year_id = ? AND s.status = 'active'`
+    )
+      .bind(yearId)
+      .first<{ cnt: number }>();
+
+    const byStage = await env.DB.prepare(
+      `SELECT st.name_ar as stageNameAr, COUNT(*) as count
+       FROM student_academic_records sar
+       JOIN stages st ON st.id = sar.stage_id
+       WHERE sar.academic_year_id = ?
+       GROUP BY st.id ORDER BY st.sort_order ASC`
+    )
+      .bind(yearId)
+      .all();
+
+    const byGrade = await env.DB.prepare(
+      `SELECT g.name_ar as gradeNameAr, COUNT(*) as count
+       FROM student_academic_records sar
+       JOIN grades g ON g.id = sar.grade_id
+       WHERE sar.academic_year_id = ?
+       GROUP BY g.id ORDER BY g.sort_order ASC`
+    )
+      .bind(yearId)
+      .all();
+
+    const todayAttendance = await env.DB.prepare(
+      `SELECT
+        SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as presentCount,
+        SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absentCount,
+        SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as lateCount,
+        COUNT(*) as totalMarked
+       FROM attendance_records WHERE academic_year_id = ? AND attendance_date = ?`
+    )
+      .bind(yearId, dateFilter)
+      .first<{ presentCount: number; absentCount: number; lateCount: number; totalMarked: number }>();
+
+    const attendanceTrend = await env.DB.prepare(
+      `SELECT attendance_date as date,
+              SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present,
+              SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent,
+              SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late
+       FROM attendance_records WHERE academic_year_id = ?
+       GROUP BY attendance_date ORDER BY attendance_date DESC LIMIT 14`
+    )
+      .bind(yearId)
+      .all();
+
+    const staffCounts = await env.DB.prepare(
+      `SELECT
+        SUM(CASE WHEN staff_type = 'teacher' THEN 1 ELSE 0 END) as teachersCount,
+        SUM(CASE WHEN staff_type != 'teacher' THEN 1 ELSE 0 END) as employeesCount,
+        COUNT(*) as totalStaff
+       FROM staff_profiles WHERE status != 'inactive'`
+    ).first();
+
+    const leavesCount = await env.DB.prepare(`SELECT COUNT(*) as cnt FROM staff_leaves`).first<{ cnt: number }>();
+    const announcementsCount = await env.DB.prepare(
+      `SELECT COUNT(*) as cnt FROM announcements WHERE academic_year_id = ?`
+    )
+      .bind(yearId)
+      .first<{ cnt: number }>();
+
+    const finance = await env.DB.prepare(
+      `SELECT
+        COALESCE(SUM(CASE WHEN entry_type = 'tuition_payment' AND status = 'approved' THEN amount ELSE 0 END), 0) as collectedTuition,
+        COALESCE(SUM(CASE WHEN entry_type = 'other_revenue' AND status = 'approved' THEN amount ELSE 0 END), 0) as otherRevenue,
+        COALESCE(SUM(CASE WHEN entry_type = 'expense' AND status = 'approved' THEN amount ELSE 0 END), 0) as expenses,
+        COALESCE(SUM(CASE WHEN entry_type = 'salary_payment' AND status = 'approved' THEN amount ELSE 0 END), 0) as salariesPaid,
+        COALESCE(SUM(CASE WHEN direction = 'in' AND status = 'approved' THEN amount ELSE 0 END), 0) -
+        COALESCE(SUM(CASE WHEN direction = 'out' AND status = 'approved' THEN amount ELSE 0 END), 0) as cashboxBalance
+       FROM financial_ledger WHERE academic_year_id = ?`
+    )
+      .bind(yearId)
+      .first<{
+        collectedTuition: number;
+        otherRevenue: number;
+        expenses: number;
+        salariesPaid: number;
+        cashboxBalance: number;
+      }>();
+
+    const expectedTuition = await env.DB.prepare(
+      `SELECT COALESCE(SUM(total_amount - discount_amount), 0) as totalNet FROM tuition_plans WHERE academic_year_id = ?`
+    )
+      .bind(yearId)
+      .first<{ totalNet: number }>();
+
+    const gradeStats = await env.DB.prepare(
+      `SELECT
+        SUM(CASE WHEN score >= passing_score THEN 1 ELSE 0 END) as passedEntries,
+        SUM(CASE WHEN score < passing_score THEN 1 ELSE 0 END) as failedEntries
+       FROM student_grades WHERE academic_year_id = ?`
+    )
+      .bind(yearId)
+      .first<{ passedEntries: number; failedEntries: number }>();
+
+    return jsonResponse({
+      students: {
+        total: totalStudents?.cnt ?? 0,
+        byStage: byStage.results,
+        byGrade: byGrade.results,
+        passedEntries: gradeStats?.passedEntries ?? 0,
+        failedEntries: gradeStats?.failedEntries ?? 0,
+      },
+      attendance: {
+        date: dateFilter,
+        present: todayAttendance?.presentCount ?? 0,
+        absent: todayAttendance?.absentCount ?? 0,
+        late: todayAttendance?.lateCount ?? 0,
+        totalMarked: todayAttendance?.totalMarked ?? 0,
+        trend: attendanceTrend.results.reverse(),
+      },
+      finance: {
+        collectedTuition: finance?.collectedTuition ?? 0,
+        outstandingDebts: Math.max(0, (expectedTuition?.totalNet ?? 0) - (finance?.collectedTuition ?? 0)),
+        totalRevenue: (finance?.collectedTuition ?? 0) + (finance?.otherRevenue ?? 0),
+        expenses: finance?.expenses ?? 0,
+        salariesPaid: finance?.salariesPaid ?? 0,
+        cashboxBalance: finance?.cashboxBalance ?? 0,
+      },
+      admin: {
+        staff: staffCounts,
+        leavesCount: leavesCount?.cnt ?? 0,
+        announcementsCount: announcementsCount?.cnt ?? 0,
+      },
+    });
+  }
+
+  // ===================== 2. GLOBAL ADVANCED SEARCH =====================
+  if (path === '/api/search' && method === 'GET') {
+    const err = requirePermission(user, 'search.global');
+    if (err) return err;
+
+    const q = url.searchParams.get('q')?.trim() ?? '';
+    const yearId = Number(url.searchParams.get('academicYearId') || 1);
+    const stageId = url.searchParams.get('stageId');
+    const gradeId = url.searchParams.get('gradeId');
+    const sectionId = url.searchParams.get('sectionId');
+
+    if (q.length < 1 && !stageId && !gradeId && !sectionId) {
+      return jsonResponse({ students: [], parents: [], staff: [], ledger: [], announcements: [] });
+    }
+
+    const like = `%${q}%`;
+
+    let stuSql = `
+      SELECT s.id, s.school_code as schoolCode, s.full_name as fullName, s.phone, s.status,
+             g.name_ar as gradeNameAr, sec.name as sectionName
+      FROM students s
+      JOIN student_academic_records sar ON sar.student_id = s.id AND sar.academic_year_id = ?
+      JOIN grades g ON g.id = sar.grade_id
+      JOIN sections sec ON sec.id = sar.section_id
+      WHERE (s.full_name LIKE ? OR s.school_code LIKE ? OR s.phone LIKE ?)
+    `;
+    const stuBind: unknown[] = [yearId, like, like, like];
+    if (stageId) {
+      stuSql += ` AND sar.stage_id = ?`;
+      stuBind.push(Number(stageId));
+    }
+    if (gradeId) {
+      stuSql += ` AND sar.grade_id = ?`;
+      stuBind.push(Number(gradeId));
+    }
+    if (sectionId) {
+      stuSql += ` AND sar.section_id = ?`;
+      stuBind.push(Number(sectionId));
+    }
+    stuSql += ` LIMIT 30`;
+    const students = await env.DB.prepare(stuSql).bind(...stuBind).all();
+
+    const parents =
+      user!.role === 'principal' || user!.role === 'vice_admin' || user!.role === 'accountant'
+        ? await env.DB.prepare(
+            `SELECT id, full_name as fullName, phone FROM users WHERE role = 'parent' AND (full_name LIKE ? OR phone LIKE ?) LIMIT 20`
+          )
+            .bind(like, like)
+            .all()
+        : { results: [] };
+
+    const staff = await env.DB.prepare(
+      `SELECT id, full_name as fullName, phone, job_title as jobTitle, specialty
+       FROM staff_profiles WHERE full_name LIKE ? OR phone LIKE ? OR job_title LIKE ? LIMIT 20`
+    )
+      .bind(like, like, like)
+      .all();
+
+    const ledger =
+      user!.role === 'principal' || user!.role === 'accountant'
+        ? await env.DB.prepare(
+            `SELECT id, receipt_number as receiptNumber, entry_type as entryType, amount, beneficiary, description, entry_date as entryDate
+             FROM financial_ledger
+             WHERE academic_year_id = ? AND (receipt_number LIKE ? OR beneficiary LIKE ? OR description LIKE ?)
+             ORDER BY id DESC LIMIT 25`
+          )
+            .bind(yearId, like, like, like)
+            .all()
+        : { results: [] };
+
+    const announcements = await env.DB.prepare(
+      `SELECT id, title, created_at as createdAt FROM announcements WHERE academic_year_id = ? AND (title LIKE ? OR body LIKE ?) LIMIT 15`
+    )
+      .bind(yearId, like, like)
+      .all();
+
+    return jsonResponse({
+      students: students.results,
+      parents: parents.results,
+      staff: staff.results,
+      ledger: ledger.results,
+      announcements: announcements.results,
+    });
+  }
+
+  // ===================== 3. R2 SECURE FILE UPLOAD / DOWNLOAD =====================
+  if (path === '/api/files/upload' && method === 'POST') {
+    const err = requireAuth(user);
+    if (err) return err;
+
+    const formData = await request.formData().catch(() => null);
+    const file = formData?.get('file');
+    if (!file || !(file instanceof File)) {
+      return errorResponse('لم يتم إرفاق ملف صالح', 'Valid file required', 400);
+    }
+
+    if (!ALLOWED_UPLOAD_MIMES.has(file.type)) {
+      return errorResponse(
+        'نوع الملف غير مسموح. الأنواع المسموحة: JPG, PNG, WEBP, PDF, XLSX, DOCX',
+        'Unsupported file MIME type',
+        400
+      );
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return errorResponse('حجم الملف يتجاوز الحد الأقصى (10 ميجابايت)', 'File exceeds 10MB limit', 400);
+    }
+
+    const safeExt = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
+    const r2Key = `uploads/${new Date().toISOString().slice(0, 10)}/${generateRandomToken(12)}.${safeExt}`;
+    const buffer = await file.arrayBuffer();
+
+    await env.STORAGE.put(r2Key, buffer, { httpMetadata: { contentType: file.type } });
+    await env.DB.prepare(
+      `INSERT INTO r2_objects_meta (r2_key, original_name, mime_type, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?)`
+    )
+      .bind(r2Key, file.name, file.type, file.size, user!.id)
+      .run();
+
+    return jsonResponse({ key: r2Key, url: `/api/files/${encodeURIComponent(r2Key)}`, name: file.name }, 201);
+  }
+
+  if (path.startsWith('/api/files/') && method === 'GET') {
+    const err = requireAuth(user);
+    if (err) return err;
+
+    const rawKey = decodeURIComponent(path.slice('/api/files/'.length));
+    if (!rawKey.startsWith('uploads/') || rawKey.includes('..')) {
+      return errorResponse('مسار ملف غير صالح', 'Invalid file key', 400);
+    }
+
+    const obj = await env.STORAGE.get(rawKey);
+    if (!obj) return errorResponse('الملف غير موجود', 'File not found', 404);
+
+    return new Response(await obj.arrayBuffer(), {
+      headers: {
+        'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+        'Cache-Control': 'private, max-age=3600',
+      },
+    });
+  }
+
+  // ===================== 4. EXCEL IMPORT VALIDATE & COMMIT =====================
+  if (path === '/api/excel/validate' && method === 'POST') {
+    const err = requirePermission(user, 'excel.import_export');
+    if (err) return err;
+
+    const body = (await request.json().catch(() => null)) as {
+      importType?: 'students' | 'staff' | 'grades';
+      academicYearId?: number;
+      rows?: Array<Record<string, unknown>>;
+    } | null;
+
+    if (!body?.importType || !Array.isArray(body.rows)) {
+      return errorResponse('بيانات الاستيراد غير صالحة', 'Invalid import payload', 400);
+    }
+
+    const errors: Array<{ row: number; message: string }> = [];
+    const validRows: Array<Record<string, unknown>> = [];
+    const seenKeys = new Set<string>();
+
+    if (body.importType === 'students') {
+      const existingCodes = new Set(
+        (await env.DB.prepare(`SELECT school_code FROM students`).all<{ school_code: string }>()).results.map(
+          (r) => r.school_code
+        )
+      );
+
+      body.rows.forEach((r, idx) => {
+        const rowNum = idx + 2;
+        const fullName = String(r.fullName ?? r['الاسم الكامل'] ?? '').trim();
+        const schoolCode = String(r.schoolCode ?? r['الرقم المدرسي'] ?? '').trim();
+        const gradeId = Number(r.gradeId ?? r['معرف الصف'] ?? 0);
+        const sectionId = Number(r.sectionId ?? r['معرف الشعبة'] ?? 0);
+        const stageId = Number(r.stageId ?? r['معرف المرحلة'] ?? 1);
+
+        if (!fullName || !schoolCode || !gradeId || !sectionId) {
+          errors.push({ row: rowNum, message: 'حقول مطلوبة ناقصة (الاسم، الرقم المدرسي، الصف، الشعبة)' });
+          return;
+        }
+        if (existingCodes.has(schoolCode) || seenKeys.has(schoolCode)) {
+          errors.push({ row: rowNum, message: `تكرار في الرقم المدرسي: ${schoolCode}` });
+          return;
+        }
+        seenKeys.add(schoolCode);
+        validRows.push({
+          fullName,
+          schoolCode,
+          gender: String(r.gender ?? r['الجنس'] ?? 'male') === 'female' ? 'female' : 'male',
+          phone: String(r.phone ?? r['الهاتف'] ?? '').trim(),
+          address: String(r.address ?? r['العنوان'] ?? '').trim(),
+          stageId,
+          gradeId,
+          sectionId,
+        });
+      });
+    } else if (body.importType === 'staff') {
+      const existingPhones = new Set(
+        (await env.DB.prepare(`SELECT phone FROM staff_profiles`).all<{ phone: string }>()).results.map((r) => r.phone)
+      );
+
+      body.rows.forEach((r, idx) => {
+        const rowNum = idx + 2;
+        const fullName = String(r.fullName ?? r['الاسم'] ?? '').trim();
+        const phone = String(r.phone ?? r['رقم الهاتف'] ?? '').trim();
+        const jobTitle = String(r.jobTitle ?? r['المسمى الوظيفي'] ?? '').trim();
+        const baseSalary = Number(r.baseSalary ?? r['الراتب'] ?? 0);
+
+        if (!fullName || !phone || !jobTitle) {
+          errors.push({ row: rowNum, message: 'حقول مطلوبة ناقصة (الاسم، الهاتف، المسمى الوظيفي)' });
+          return;
+        }
+        if (existingPhones.has(phone) || seenKeys.has(phone)) {
+          errors.push({ row: rowNum, message: `تكرار في رقم الهاتف: ${phone}` });
+          return;
+        }
+        seenKeys.add(phone);
+        validRows.push({
+          fullName,
+          phone,
+          jobTitle,
+          staffType: String(r.staffType ?? 'teacher'),
+          specialty: String(r.specialty ?? r['التخصص'] ?? '').trim(),
+          baseSalary: Number.isNaN(baseSalary) ? 0 : baseSalary,
+        });
+      });
+    }
+
+    return jsonResponse({ totalRows: body.rows.length, validRows, errors });
+  }
+
+  if (path === '/api/excel/commit' && method === 'POST') {
+    const err = requirePermission(user, 'excel.import_export');
+    if (err) return err;
+
+    const body = (await request.json().catch(() => null)) as {
+      importType?: 'students' | 'staff';
+      academicYearId?: number;
+      rows?: Array<Record<string, unknown>>;
+    } | null;
+
+    if (!body?.importType || !Array.isArray(body.rows) || body.rows.length === 0) {
+      return errorResponse('لا توجد صفوف صالحة للاستيراد', 'No valid rows to import', 400);
+    }
+
+    let inserted = 0;
+    const yearId = body.academicYearId ?? 1;
+
+    if (body.importType === 'students') {
+      for (const r of body.rows) {
+        const res = await env.DB.prepare(
+          `INSERT INTO students (school_code, full_name, gender, phone, address, status) VALUES (?, ?, ?, ?, ?, 'active')`
+        )
+          .bind(r.schoolCode, r.fullName, r.gender ?? 'male', r.phone ?? '', r.address ?? '')
+          .run();
+        await env.DB.prepare(
+          `INSERT INTO student_academic_records (student_id, academic_year_id, stage_id, grade_id, section_id, enrollment_status)
+           VALUES (?, ?, ?, ?, ?, 'enrolled')`
+        )
+          .bind(res.meta.last_row_id, yearId, r.stageId ?? 1, r.gradeId, r.sectionId)
+          .run();
+        inserted++;
+      }
+    } else if (body.importType === 'staff') {
+      for (const r of body.rows) {
+        await env.DB.prepare(
+          `INSERT INTO staff_profiles (full_name, phone, job_title, staff_type, specialty, base_salary, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'active')`
+        )
+          .bind(r.fullName, r.phone, r.jobTitle, r.staffType ?? 'teacher', r.specialty ?? '', r.baseSalary ?? 0)
+          .run();
+        inserted++;
+      }
+    }
+
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'EXCEL_IMPORT_COMMIT',
+      entityType: body.importType,
+      newValue: { inserted },
+    });
+
+    return jsonResponse({ ok: true, inserted });
+  }
+
+  // ===================== 5. IMMUTABLE AUDIT LOG (Read-Only, Zero Delete) =====================
+  if (path === '/api/audit-logs' && method === 'GET') {
+    const err = requirePermission(user, 'audit.view');
+    if (err) return err;
+
+    const action = url.searchParams.get('action');
+    let sql = `
+      SELECT id, user_id as userId, user_name as userName, user_role as userRole,
+             action, entity_type as entityType, entity_id as entityId,
+             previous_value as previousValue, new_value as newValue, created_at as createdAt
+      FROM audit_logs WHERE 1=1
+    `;
+    const bindings: unknown[] = [];
+    if (action) {
+      sql += ` AND action LIKE ?`;
+      bindings.push(`%${action}%`);
+    }
+    sql += ` ORDER BY id DESC LIMIT 250`;
+
+    const rows = await env.DB.prepare(sql).bind(...bindings).all();
+    return jsonResponse({ logs: rows.results });
+  }
+
+  // ===================== 6. BACKUPS & RESTORE (D1 + R2) =====================
+  if (path === '/api/backups' && method === 'GET') {
+    const err = requirePermission(user, 'backup.manage');
+    if (err) return err;
+
+    const rows = await env.DB.prepare(
+      `SELECT id, backup_type as backupType, checksum_sha256 as checksumSha256,
+              records_count as recordsCount, r2_objects_count as r2ObjectsCount,
+              size_bytes as sizeBytes, r2_key as r2Key,
+              created_by_name as createdByName, created_at as createdAt
+       FROM backups ORDER BY id DESC`
+    ).all();
+
+    return jsonResponse({ backups: rows.results });
+  }
+
+  if (path === '/api/backups/create' && method === 'POST') {
+    const err = requirePermission(user, 'backup.manage');
+    if (err) return err;
+
+    const snap = await runBackupSnapshot(env, 'manual', user!.fullName);
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'CREATE_MANUAL_BACKUP',
+      entityType: 'backups',
+      entityId: snap.id,
+      newValue: snap,
+    });
+
+    return jsonResponse({ backup: snap }, 201);
+  }
+
+  const backupDownloadMatch = path.match(/^\/api\/backups\/(\d+)\/download$/);
+  if (backupDownloadMatch && method === 'GET') {
+    const err = requirePermission(user, 'backup.manage');
+    if (err) return err;
+
+    const row = await env.DB.prepare(`SELECT r2_key, checksum_sha256 FROM backups WHERE id = ?`)
+      .bind(Number(backupDownloadMatch[1]))
+      .first<{ r2_key: string; checksum_sha256: string }>();
+
+    if (!row) return errorResponse('النسخة الاحتياطية غير موجودة', 'Backup not found', 404);
+    const obj = await env.STORAGE.get(row.r2_key);
+    if (!obj) return errorResponse('ملف النسخة الاحتياطية غير موجود في R2', 'Backup file missing in R2', 404);
+
+    const text = await obj.text();
+    const verifiedHash = await sha256Hex(text);
+    if (verifiedHash !== row.checksum_sha256) {
+      return errorResponse('فشل التحقق من سلامة النسخة الاحتياطية (SHA-256 mismatch)', 'Backup integrity check failed', 500);
+    }
+
+    return new Response(text, {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="naseej-backup-${backupDownloadMatch[1]}.json"`,
+      },
+    });
+  }
+
+  if (path === '/api/backups/verify' && method === 'POST') {
+    const err = requirePermission(user, 'backup.manage');
+    if (err) return err;
+    const body = (await request.json().catch(() => null)) as { backupId?: number } | null;
+    const row = await env.DB.prepare(`SELECT id, r2_key, checksum_sha256 FROM backups WHERE id = ?`)
+      .bind(body?.backupId ?? 0)
+      .first<{ id: number; r2_key: string; checksum_sha256: string }>();
+    if (!row) return errorResponse('النسخة غير موجودة', 'Backup not found', 404);
+    const obj = await env.STORAGE.get(row.r2_key);
+    if (!obj) return jsonResponse({ valid: false, reason: 'الملف مفقود من R2' });
+    const actualHash = await sha256Hex(await obj.text());
+    return jsonResponse({ valid: actualHash === row.checksum_sha256, expected: row.checksum_sha256, actual: actualHash });
+  }
+
+  if (path === '/api/backups/restore' && method === 'POST') {
+    const err = requirePermission(user, 'backup.manage');
+    if (err) return err;
+
+    const body = (await request.json().catch(() => null)) as {
+      backupId?: number;
+      confirmRestore?: boolean;
+    } | null;
+
+    if (!body?.backupId || !body.confirmRestore) {
+      return errorResponse('يرجى تأكيد الاستعادة وتحديد رقم النسخة', 'Backup ID and confirmation required', 400);
+    }
+
+    const row = await env.DB.prepare(`SELECT r2_key, checksum_sha256 FROM backups WHERE id = ?`)
+      .bind(body.backupId)
+      .first<{ r2_key: string; checksum_sha256: string }>();
+    if (!row) return errorResponse('النسخة الاحتياطية غير موجودة', 'Backup not found', 404);
+
+    const obj = await env.STORAGE.get(row.r2_key);
+    if (!obj) return errorResponse('ملف النسخة مفقود من R2', 'Backup file missing in R2', 404);
+
+    const rawText = await obj.text();
+    const actualHash = await sha256Hex(rawText);
+    if (actualHash !== row.checksum_sha256) {
+      return errorResponse('تعذر الاستعادة: تلف في سلامة النسخة الاحتياطية', 'Checksum mismatch', 400);
+    }
+
+    const parsed = JSON.parse(rawText) as {
+      database: Record<string, Array<Record<string, unknown>>>;
+      r2Files?: Array<{ key: string; contentType: string; base64: string }>;
+    };
+
+    // Restore R2 files first
+    for (const file of parsed.r2Files ?? []) {
+      const bin = atob(file.base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      await env.STORAGE.put(file.key, arr, { httpMetadata: { contentType: file.contentType } });
+    }
+
+    // Restore core tables cleanly while preserving current session & audit trail
+    const restoreOrder = [
+      'school_config',
+      'academic_years',
+      'stages',
+      'grades',
+      'sections',
+      'subjects',
+      'students',
+      'student_academic_records',
+      'parent_students',
+      'staff_profiles',
+      'teacher_assignments',
+      'staff_leaves',
+      'attendance_records',
+      'exam_types',
+      'student_grades',
+      'homeworks',
+      'timetable_slots',
+      'exam_schedules',
+      'behavior_records',
+      'tuition_plans',
+      'financial_ledger',
+      'salary_records',
+      'announcements',
+    ];
+
+    for (const tbl of [...restoreOrder].reverse()) {
+      await env.DB.prepare(`DELETE FROM ${tbl}`).run();
+    }
+
+    for (const tbl of restoreOrder) {
+      const rows = parsed.database[tbl] ?? [];
+      for (const r of rows) {
+        const cols = Object.keys(r);
+        if (cols.length === 0) continue;
+        const placeholders = cols.map(() => '?').join(', ');
+        const values = cols.map((c) => r[c]);
+        await env.DB.prepare(`INSERT OR REPLACE INTO ${tbl} (${cols.join(', ')}) VALUES (${placeholders})`)
+          .bind(...values)
+          .run();
+      }
+    }
+
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'RESTORE_BACKUP',
+      entityType: 'backups',
+      entityId: body.backupId,
+    });
+
+    return jsonResponse({ ok: true });
+  }
+
+  return null;
+}

@@ -1,0 +1,505 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { CheckCircle, DatabaseBackup, Download, KeyRound, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
+import { ROLE_LABELS } from '../../../shared/i18n';
+import { hasPermission } from '../../../shared/permissions';
+import type {
+  AuditLogEntry,
+  AuthUser,
+  BackupSnapshot,
+  PasswordResetRequest,
+  UserRole,
+} from '../../../shared/types';
+import { useApp } from '../../context/AppContext';
+import { apiFetch, ApiError, getAuthToken } from '../../lib/api';
+import { EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
+
+export function SecurityAdminView() {
+  const { user, showToast } = useApp();
+  const canUsers = user ? hasPermission(user.role, 'users.manage_accounts') : false;
+  const canResets = user ? hasPermission(user.role, 'password_reset.handle') : false;
+  const canAudit = user ? hasPermission(user.role, 'audit.view') : false;
+  const canBackup = user ? hasPermission(user.role, 'backup.manage') : false;
+
+  const [tab, setTab] = useState<'users' | 'resets' | 'audit' | 'backups'>(
+    canUsers ? 'users' : canResets ? 'resets' : canAudit ? 'audit' : 'backups'
+  );
+  const [usersList, setUsersList] = useState<AuthUser[]>([]);
+  const [resets, setResets] = useState<PasswordResetRequest[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [backups, setBackups] = useState<BackupSnapshot[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [showAddUser, setShowAddUser] = useState(false);
+  const [userForm, setUserForm] = useState({
+    fullName: '',
+    phone: '',
+    role: 'teacher' as UserRole,
+    password: '',
+  });
+
+  const [issuedPinInfo, setIssuedPinInfo] = useState<{
+    oneTimePin: string;
+    recipientPhone: string;
+    detail: string;
+  } | null>(null);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      if (canUsers) {
+        const u = await apiFetch<{ users: AuthUser[] }>('/api/users');
+        setUsersList(u.users);
+      }
+      if (canResets) {
+        const r = await apiFetch<{ requests: PasswordResetRequest[] }>('/api/password-resets');
+        setResets(r.requests);
+      }
+      if (canAudit) {
+        const a = await apiFetch<{ logs: AuditLogEntry[] }>('/api/audit-logs');
+        setAuditLogs(a.logs);
+      }
+      if (canBackup) {
+        const b = await apiFetch<{ backups: BackupSnapshot[] }>('/api/backups');
+        setBackups(b.backups);
+      }
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'تعذر تحميل بيانات الأمان');
+    } finally {
+      setLoading(false);
+    }
+  }, [canAudit, canBackup, canResets, canUsers, showToast]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  async function handleCreateUser(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/users', { method: 'POST', body: JSON.stringify(userForm) });
+      setShowAddUser(false);
+      setUserForm({ fullName: '', phone: '', role: 'teacher', password: '' });
+      await loadAll();
+      showToast('success', 'تم إنشاء الحساب بنجاح');
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'فشل إنشاء الحساب');
+    }
+  }
+
+  async function handleToggleUser(u: AuthUser) {
+    try {
+      await apiFetch(`/api/users/${u.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive: u.isActive !== 1 }),
+      });
+      await loadAll();
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'فشل التحديث');
+    }
+  }
+
+  async function handleIssueResetPin(reqId: number) {
+    try {
+      const res = await apiFetch<{
+        oneTimePin: string;
+        recipientPhone: string;
+        whatsapp: { detail: string };
+      }>(`/api/password-resets/${reqId}/issue`, { method: 'POST' });
+      setIssuedPinInfo({
+        oneTimePin: res.oneTimePin,
+        recipientPhone: res.recipientPhone,
+        detail: res.whatsapp.detail,
+      });
+      await loadAll();
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'تعذر إصدار الرمز');
+    }
+  }
+
+  async function handleCreateBackup() {
+    try {
+      await apiFetch('/api/backups/create', { method: 'POST' });
+      await loadAll();
+      showToast('success', 'تم إنشاء نسخة احتياطية كاملة (قاعدة البيانات + ملفات R2)');
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'فشل النسخ الاحتياطي');
+    }
+  }
+
+  async function handleVerifyBackup(id: number) {
+    const res = await apiFetch<{ valid: boolean; expected?: string }>('/api/backups/verify', {
+      method: 'POST',
+      body: JSON.stringify({ backupId: id }),
+    });
+    showToast(
+      res.valid ? 'success' : 'error',
+      res.valid ? 'تم التحقق: النسخة الاحتياطية سليمة 100% (SHA-256 Verified)' : 'تنبيه: فشل التحقق من السلامة'
+    );
+  }
+
+  async function handleDownloadBackup(id: number) {
+    const res = await fetch(`/api/backups/${id}/download`, {
+      headers: { Authorization: `Bearer ${getAuthToken() ?? ''}` },
+    });
+    if (!res.ok) {
+      showToast('error', 'فشل تحميل النسخة الاحتياطية');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `naseej-backup-${id}.json`;
+    a.click();
+  }
+
+  async function handleRestoreBackup(id: number) {
+    try {
+      await apiFetch('/api/backups/restore', {
+        method: 'POST',
+        body: JSON.stringify({ backupId: id, confirmRestore: true }),
+      });
+      await loadAll();
+      showToast('success', 'تمت استعادة البيانات والملفات من النسخة الاحتياطية بنجاح');
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'فشلت الاستعادة');
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <SectionHeader
+        title="الحسابات والأمان وسجل العمليات والنسخ الاحتياطي"
+        subtitle="إدارة الحسابات بالأدوار الستة الثابتة، طلبات استعادة كلمة المرور عبر واتساب، سجل العمليات غير القابل للحذف، والنسخ الاحتياطي (D1 + R2)"
+        action={
+          <div className="flex items-center gap-2">
+            {canUsers && tab === 'users' && (
+              <button
+                type="button"
+                onClick={() => setShowAddUser(true)}
+                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إنشاء حساب مستخدم</span>
+              </button>
+            )}
+            {canBackup && tab === 'backups' && (
+              <button
+                type="button"
+                onClick={handleCreateBackup}
+                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              >
+                <DatabaseBackup className="w-4 h-4" />
+                <span>إنشاء نسخة احتياطية يدوية الآن</span>
+              </button>
+            )}
+          </div>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-fit">
+        {canUsers && (
+          <button
+            type="button"
+            onClick={() => setTab('users')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
+              tab === 'users' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            الحسابات والصلاحيات
+          </button>
+        )}
+        {canResets && (
+          <button
+            type="button"
+            onClick={() => setTab('resets')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
+              tab === 'resets' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            طلبات تجديد كلمة المرور
+          </button>
+        )}
+        {canAudit && (
+          <button
+            type="button"
+            onClick={() => setTab('audit')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
+              tab === 'audit' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            سجل العمليات (Audit Log)
+          </button>
+        )}
+        {canBackup && (
+          <button
+            type="button"
+            onClick={() => setTab('backups')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
+              tab === 'backups' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            النسخ الاحتياطي والاستعادة
+          </button>
+        )}
+      </div>
+
+      {loading ? (
+        <LoadingSkeleton rows={5} />
+      ) : tab === 'users' ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <tr>
+                <th className="text-start py-3 px-4">الاسم الكامل</th>
+                <th className="text-start py-3 px-4">رقم الهاتف</th>
+                <th className="text-start py-3 px-4">الدور (ثابت)</th>
+                <th className="text-start py-3 px-4">الحالة</th>
+                <th className="text-end py-3 px-4">تفعيل / تعطيل</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              {usersList.map((u) => (
+                <tr key={u.id}>
+                  <td className="py-3 px-4 font-semibold">{u.fullName}</td>
+                  <td className="py-3 px-4 tabular-nums">{u.phone}</td>
+                  <td className="py-3 px-4">{ROLE_LABELS[u.role].ar}</td>
+                  <td className="py-3 px-4">{u.isActive ? 'فعال' : 'معطل'}</td>
+                  <td className="py-3 px-4 text-end">
+                    {u.id !== user?.id && user?.role !== 'accountant' && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleUser(u)}
+                        className="text-teal-800 dark:text-teal-400 hover:underline font-medium"
+                      >
+                        {u.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : tab === 'resets' ? (
+        resets.length === 0 ? (
+          <EmptyState title="لا توجد طلبات تجديد كلمة مرور حالياً" />
+        ) : (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <tr>
+                  <th className="text-start py-3 px-4">الهاتف</th>
+                  <th className="text-start py-3 px-4">المستخدم</th>
+                  <th className="text-start py-3 px-4">الملاحظة</th>
+                  <th className="text-start py-3 px-4">الحالة</th>
+                  <th className="text-start py-3 px-4">واتساب</th>
+                  <th className="text-end py-3 px-4">إجراء</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                {resets.map((r) => (
+                  <tr key={r.id}>
+                    <td className="py-3 px-4 tabular-nums font-semibold">{r.phone}</td>
+                    <td className="py-3 px-4">{r.userName || 'غير مسجل'}</td>
+                    <td className="py-3 px-4 text-slate-500">{r.notes || '—'}</td>
+                    <td className="py-3 px-4">{r.status}</td>
+                    <td className="py-3 px-4">{r.whatsappStatus}</td>
+                    <td className="py-3 px-4 text-end">
+                      {r.status === 'pending' && r.userId && (
+                        <button
+                          type="button"
+                          onClick={() => handleIssueResetPin(r.id)}
+                          className="px-3 py-1.5 rounded bg-teal-800 text-white text-xs font-medium inline-flex items-center gap-1"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>توليد رمز مؤقت + واتساب</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : tab === 'audit' ? (
+        <div className="space-y-3">
+          <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span>سجل العمليات محمي وغير قابل للحذف أو التعديل من أي مستخدم بما في ذلك مدير المدرسة.</span>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <tr>
+                  <th className="text-start py-3 px-4">الوقت</th>
+                  <th className="text-start py-3 px-4">المستخدم والدور</th>
+                  <th className="text-start py-3 px-4">العملية</th>
+                  <th className="text-start py-3 px-4">البيانات المتأثرة</th>
+                  <th className="text-start py-3 px-4">التفاصيل</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                {auditLogs.map((log) => (
+                  <tr key={log.id}>
+                    <td className="py-2.5 px-4 tabular-nums text-slate-500">{log.createdAt}</td>
+                    <td className="py-2.5 px-4 font-medium">
+                      {log.userName} ({log.userRole})
+                    </td>
+                    <td className="py-2.5 px-4 font-mono">{log.action}</td>
+                    <td className="py-2.5 px-4">
+                      {log.entityType} {log.entityId ? `#${log.entityId}` : ''}
+                    </td>
+                    <td className="py-2.5 px-4 max-w-xs truncate text-slate-500">
+                      {log.newValue || log.previousValue || '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : backups.length === 0 ? (
+        <EmptyState
+          title="لا توجد نسخ احتياطية محفوظة بعد"
+          description="يعمل النسخ التلقائي يومياً عبر Cloudflare Cron Trigger، ويمكنك إنشاء نسخة يدوية الآن."
+        />
+      ) : (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <tr>
+                <th className="text-start py-3 px-4">التاريخ</th>
+                <th className="text-start py-3 px-4">النوع</th>
+                <th className="text-end py-3 px-4">السجلات</th>
+                <th className="text-end py-3 px-4">ملفات R2</th>
+                <th className="text-end py-3 px-4">الحجم</th>
+                <th className="text-end py-3 px-4">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              {backups.map((b) => (
+                <tr key={b.id}>
+                  <td className="py-3 px-4 tabular-nums">{b.createdAt}</td>
+                  <td className="py-3 px-4">{b.backupType === 'manual' ? 'يدوية' : 'تلقائية يومية'}</td>
+                  <td className="py-3 px-4 text-end tabular-nums">{b.recordsCount}</td>
+                  <td className="py-3 px-4 text-end tabular-nums">{b.r2ObjectsCount}</td>
+                  <td className="py-3 px-4 text-end tabular-nums">{Math.round(b.sizeBytes / 1024)} KB</td>
+                  <td className="py-3 px-4 text-end">
+                    <div className="flex items-center justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleVerifyBackup(b.id)}
+                        className="text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        <span>فحص السلامة</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadBackup(b.id)}
+                        className="text-teal-800 dark:text-teal-400 hover:underline inline-flex items-center gap-1"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>تنزيل</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRestoreBackup(b.id)}
+                        className="text-rose-700 dark:text-rose-400 hover:underline inline-flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>استعادة</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create User Modal */}
+      <Modal open={showAddUser} onClose={() => setShowAddUser(false)} title="إنشاء حساب مستخدم جديد">
+        <form onSubmit={handleCreateUser} className="space-y-4">
+          <input
+            type="text"
+            required
+            placeholder="الاسم الكامل *"
+            value={userForm.fullName}
+            onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+          />
+          <input
+            type="tel"
+            required
+            dir="ltr"
+            placeholder="رقم الهاتف *"
+            value={userForm.phone}
+            onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+          />
+          <select
+            value={userForm.role}
+            onChange={(e) => setUserForm({ ...userForm, role: e.target.value as UserRole })}
+            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+          >
+            {user?.role === 'principal' && <option value="principal">مدير المدرسة</option>}
+            {user?.role !== 'accountant' && (
+              <>
+                <option value="vice_admin">المعاون الإداري</option>
+                <option value="accountant">المحاسب</option>
+                <option value="teacher">المدرس</option>
+              </>
+            )}
+            <option value="student">الطالب</option>
+            <option value="parent">ولي أمر الطالب</option>
+          </select>
+          <input
+            type="password"
+            required
+            minLength={6}
+            placeholder="كلمة مرور أولية (سيُطلب تغييرها عند الدخول)"
+            value={userForm.password}
+            onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+          />
+          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+            إنشاء الحساب
+          </button>
+        </form>
+      </Modal>
+
+      {/* Issued OTP Result Modal */}
+      <Modal
+        open={Boolean(issuedPinInfo)}
+        onClose={() => setIssuedPinInfo(null)}
+        title="الرمز المؤقت لتجديد كلمة المرور"
+      >
+        {issuedPinInfo && (
+          <div className="space-y-4 text-sm">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div className="text-xs text-slate-500">الرمز المؤقت لمرة واحدة للرقم {issuedPinInfo.recipientPhone}</div>
+              <div className="text-3xl font-mono font-bold tracking-widest text-teal-800 dark:text-teal-400 tabular-nums">
+                {issuedPinInfo.oneTimePin}
+              </div>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{issuedPinInfo.detail}</p>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(issuedPinInfo.oneTimePin);
+                showToast('success', 'تم نسخ الرمز المؤقت');
+              }}
+              className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-xs font-semibold"
+            >
+              نسخ الرمز للإرسال عبر WhatsApp
+            </button>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

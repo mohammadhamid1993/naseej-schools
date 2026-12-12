@@ -1,0 +1,21 @@
+name = "naseej-al-mumayizeen-worker"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+SCHOOL_INSTANCE_CODE = "AL_MUMAYIZEEN_01"
+WHATSAPP_TEMPLATE_NAME = "naseej_password_reset"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "naseej-al-mumayizeen-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "naseej-al-mumayizeen-r2"
+
+# Daily automated backup at 02:00 UTC (05:00 Baghdad time)
+[triggers]
+crons = ["0 2 * * *"]

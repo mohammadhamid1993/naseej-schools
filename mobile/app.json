@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "نسيج مدارس | مدرسة المتميزين",
+    "slug": "naseej-al-mumayizeen",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "iq.naseej.almumayizeen"
+    },
+    "android": {
+      "package": "iq.naseej.almumayizeen",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f4c5c"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "schoolInstanceCode": "AL_MUMAYIZEEN_01"
+    }
+  }
+}
