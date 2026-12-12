@@ -42,6 +42,10 @@ export interface AssetsFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
+export interface ExecutionContextLike {
+  waitUntil?(promise: Promise<unknown>): void;
+}
+
 export interface WorkerEnv {
   DB: D1Database;
   BUCKET: R2Bucket;
@@ -51,11 +55,25 @@ export interface WorkerEnv {
   SCHOOL_INSTANCE_CODE?: string;
   BACKUP_ENCRYPTION_KEY?: string;
   ALLOWED_ORIGINS?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 }
 
 export interface RequestContext {
   env: WorkerEnv;
   user: AuthUser | null;
+  execCtx?: ExecutionContextLike;
+}
+
+export function scheduleBackgroundTask(ctx: RequestContext | ExecutionContextLike | undefined, task: Promise<unknown>): void {
+  const exec: ExecutionContextLike | undefined =
+    ctx && 'execCtx' in ctx ? ctx.execCtx : (ctx as ExecutionContextLike | undefined);
+  if (exec?.waitUntil) {
+    exec.waitUntil(task.catch((e) => console.error('Background task error:', e)));
+  } else {
+    task.catch((e) => console.error('Background task error:', e));
+  }
 }
 
 export function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -64,6 +82,40 @@ export function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  });
+}
+
+export async function etagJsonResponse(
+  request: Request,
+  data: unknown,
+  extraHeaders?: Record<string, string>
+): Promise<Response> {
+  const bodyStr = JSON.stringify(data);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bodyStr));
+  const hex = Array.from(new Uint8Array(digest))
+    .slice(0, 16)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  const etag = `"${hex}"`;
+  const ifNoneMatch = request.headers.get('If-None-Match');
+  if (ifNoneMatch && (ifNoneMatch === etag || ifNoneMatch === `W/${etag}`)) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        ETag: etag,
+        'Cache-Control': 'private, no-cache',
+        ...extraHeaders,
+      },
+    });
+  }
+  return new Response(bodyStr, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ETag: etag,
+      'Cache-Control': 'private, no-cache',
       ...extraHeaders,
     },
   });
@@ -83,4 +135,5 @@ export function methodNotAllowedResponse(allowedMethods: string[]): Response {
     { Allow: allowedMethods.join(', ') }
   );
 }
+
 

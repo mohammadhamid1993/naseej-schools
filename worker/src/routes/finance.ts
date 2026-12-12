@@ -1,7 +1,7 @@
 import { getAuthorizedStudentIdsForUser, requireAnyPermission, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
 import { notifyStudentAndParents } from '../lib/notifications';
-import { errorResponse, jsonResponse, type RequestContext, type WorkerEnv } from '../types';
+import { errorResponse, etagJsonResponse, jsonResponse, type RequestContext, type WorkerEnv } from '../types';
 
 async function generateReceiptNumber(env: WorkerEnv): Promise<string> {
   const year = new Date().getFullYear();
@@ -185,13 +185,14 @@ export async function handleFinanceRoutes(
       .run();
 
     await notifyStudentAndParents(
-      env.DB,
+      env,
       body.studentId,
       'finance',
       `استلام دفعة قسط دراسي (${receiptNumber})`,
       `تم استلام مبلغ ${Number(body.amount).toLocaleString()} د.ع بتاريخ ${entryDate}.`,
       'receipt',
-      res.meta.last_row_id
+      res.meta.last_row_id,
+      ctx.execCtx
     );
 
     await writeAuditLog(env.DB, {
@@ -320,9 +321,15 @@ export async function handleFinanceRoutes(
       bindings.push(Number(studentId));
     }
 
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 0), 0), 500);
+    const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
     sql += ` ORDER BY fl.id DESC`;
+    if (limit > 0) {
+      sql += ` LIMIT ? OFFSET ?`;
+      bindings.push(limit, offset);
+    }
     const rows = await env.DB.prepare(sql).bind(...bindings).all();
-    return jsonResponse({ entries: rows.results });
+    return etagJsonResponse(request, { entries: rows.results });
   }
 
   const reverseMatch = path.match(/^\/api\/finance\/ledger\/(\d+)\/reverse$/);

@@ -70,22 +70,22 @@ export function GlobalSearchView() {
 
       <form
         onSubmit={runSearch}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+        className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-4 space-y-3 shadow-xs"
       >
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute top-3 start-3.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute top-3 start-4" />
             <input
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="ابحث بالاسم، رقم الهاتف، الرقم المدرسي، رقم الوصل..."
-              className="w-full ps-10 pe-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full ps-10 pe-4 py-2.5 rounded-full border border-slate-200 dark:border-slate-700 bg-[#F7F7F5] dark:bg-slate-950 text-sm"
             />
           </div>
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold shrink-0"
+            className="px-6 py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold shrink-0"
           >
             بحث الآن
           </button>
@@ -95,7 +95,7 @@ export function GlobalSearchView() {
           <select
             value={stageId}
             onChange={(e) => setStageId(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+            className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
           >
             <option value="">كل المراحل</option>
             {stages.map((s) => (
@@ -107,7 +107,7 @@ export function GlobalSearchView() {
           <select
             value={gradeId}
             onChange={(e) => setGradeId(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+            className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
           >
             <option value="">كل الصفوف</option>
             {grades.map((g) => (
@@ -119,7 +119,7 @@ export function GlobalSearchView() {
           <select
             value={sectionId}
             onChange={(e) => setSectionId(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+            className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
           >
             <option value="">كل الشعب</option>
             {sections.map((s) => (
@@ -135,8 +135,8 @@ export function GlobalSearchView() {
         <EmptyState title="أدخل كلمة البحث أو اختر فلتراً للعرض" />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-            <h3 className="text-sm font-bold mb-3">الطلاب ({results.students.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+            <h3 className="text-sm font-bold mb-3 tabular-nums">الطلاب ({results.students.length})</h3>
             {results.students.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
@@ -153,8 +153,8 @@ export function GlobalSearchView() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-            <h3 className="text-sm font-bold mb-3">الكادر ({results.staff.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+            <h3 className="text-sm font-bold mb-3 tabular-nums">الكادر ({results.staff.length})</h3>
             {results.staff.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
@@ -171,8 +171,8 @@ export function GlobalSearchView() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-            <h3 className="text-sm font-bold mb-3">أولياء الأمور ({results.parents.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+            <h3 className="text-sm font-bold mb-3 tabular-nums">أولياء الأمور ({results.parents.length})</h3>
             {results.parents.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (
@@ -187,8 +187,8 @@ export function GlobalSearchView() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-            <h3 className="text-sm font-bold mb-3">الوصولات والعمليات المالية ({results.ledger.length})</h3>
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+            <h3 className="text-sm font-bold mb-3 tabular-nums">الوصولات والعمليات المالية ({results.ledger.length})</h3>
             {results.ledger.length === 0 ? (
               <p className="text-xs text-slate-400">لا توجد نتائج</p>
             ) : (

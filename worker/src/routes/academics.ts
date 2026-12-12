@@ -2,7 +2,7 @@ import { evaluateStudentSummary, evaluateSubjectScore } from '../../../shared/gr
 import { getAuthorizedStudentIdsForUser, requireAuth, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
 import { createNotification, notifyStudentAndParents } from '../lib/notifications';
-import { errorResponse, jsonResponse, type RequestContext } from '../types';
+import { errorResponse, etagJsonResponse, jsonResponse, type RequestContext } from '../types';
 
 export async function handleAcademicRoutes(
   request: Request,
@@ -62,9 +62,15 @@ export async function handleAcademicRoutes(
       bindings.push(`${month}%`);
     }
 
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 0), 0), 500);
+    const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
     sql += ` ORDER BY ar.attendance_date DESC, s.full_name ASC`;
+    if (limit > 0) {
+      sql += ` LIMIT ? OFFSET ?`;
+      bindings.push(limit, offset);
+    }
     const rows = await env.DB.prepare(sql).bind(...bindings).all();
-    return jsonResponse({ records: rows.results });
+    return etagJsonResponse(request, { records: rows.results });
   }
 
   if (path === '/api/attendance/bulk' && method === 'POST') {
@@ -151,13 +157,14 @@ export async function handleAcademicRoutes(
           .first<{ full_name: string }>();
         const label = item.status === 'absent' ? 'غياب' : 'تأخير';
         await notifyStudentAndParents(
-          env.DB,
+          env,
           item.studentId,
           'attendance',
           `إشعار ${label}: ${studentRow?.full_name ?? ''}`,
           `تم تسجيل حالة (${label}) للطالب بتاريخ ${body.attendanceDate}.`,
           'attendance',
-          item.studentId
+          item.studentId,
+          ctx.execCtx
         );
       }
     }
@@ -324,9 +331,15 @@ export async function handleAcademicRoutes(
       bindings.push(Number(studentId));
     }
 
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 0), 0), 500);
+    const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
     sql += ` ORDER BY s.full_name ASC, sg.subject_id ASC, sg.exam_type_id ASC`;
+    if (limit > 0) {
+      sql += ` LIMIT ? OFFSET ?`;
+      bindings.push(limit, offset);
+    }
     const rows = await env.DB.prepare(sql).bind(...bindings).all();
-    return jsonResponse({ grades: rows.results });
+    return etagJsonResponse(request, { grades: rows.results });
   }
 
   if (path === '/api/grades-sheet/bulk' && method === 'POST') {
@@ -460,13 +473,14 @@ export async function handleAcademicRoutes(
       const students = await env.DB.prepare(stuSql).bind(...stuBind).all<{ student_id: number }>();
       for (const s of students.results) {
         await notifyStudentAndParents(
-          env.DB,
+          env,
           s.student_id,
           'grades',
           'إعلان واعتماد النتائج الدراسية',
           'تم اعتماد درجات الامتحانات من قبل إدارة المدرسة ويمكنكم الاطلاع عليها الآن.',
           'grades',
-          s.student_id
+          s.student_id,
+          ctx.execCtx
         );
       }
     }
@@ -613,9 +627,15 @@ export async function handleAcademicRoutes(
       bindings.push(Number(sectionId));
     }
 
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 0), 0), 300);
+    const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
     sql += ` ORDER BY h.id DESC`;
+    if (limit > 0) {
+      sql += ` LIMIT ? OFFSET ?`;
+      bindings.push(limit, offset);
+    }
     const rows = await env.DB.prepare(sql).bind(...bindings).all();
-    return jsonResponse({ homeworks: rows.results });
+    return etagJsonResponse(request, { homeworks: rows.results });
   }
 
   if (path === '/api/homeworks' && method === 'POST') {
@@ -663,13 +683,14 @@ export async function handleAcademicRoutes(
 
     for (const s of stuRows.results) {
       await notifyStudentAndParents(
-        env.DB,
+        env,
         s.student_id,
         'homework',
         `واجب مدرسي جديد: ${body.title.trim()}`,
         `موعد التسليم: ${body.dueDate}`,
         'homework',
-        res.meta.last_row_id
+        res.meta.last_row_id,
+        ctx.execCtx
       );
     }
 
@@ -720,7 +741,7 @@ export async function handleAcademicRoutes(
 
     sql += ` ORDER BY tt.day_of_week ASC, tt.period_number ASC`;
     const rows = await env.DB.prepare(sql).bind(...bindings).all();
-    return jsonResponse({ slots: rows.results });
+    return etagJsonResponse(request, { slots: rows.results });
   }
 
   if (path === '/api/timetables' && method === 'POST') {
@@ -918,12 +939,14 @@ export async function handleAcademicRoutes(
     const students = await env.DB.prepare(stuSql).bind(...stuBind).all<{ student_id: number }>();
     for (const s of students.results) {
       await notifyStudentAndParents(
-        env.DB,
+        env,
         s.student_id,
         'exams',
         'نشر جدول الامتحانات الرسمي',
         'تم اعتماد ونشر جدول الامتحانات، يرجى مراجعة المواعيد في التطبيق.',
-        'exam_schedules'
+        'exam_schedules',
+        body.gradeId ?? body.academicYearId,
+        ctx.execCtx
       );
     }
     return jsonResponse({ ok: true });
@@ -1008,13 +1031,14 @@ export async function handleAcademicRoutes(
         .bind(body.studentId)
         .all<{ parent_user_id: number }>();
       for (const p of parents.results) {
-        await createNotification(env.DB, {
+        await createNotification(env, {
           userId: p.parent_user_id,
           category: 'behavior',
           title: `ملاحظة سلوكية / إدارية: ${body.title.trim()}`,
           body: body.actionTaken?.trim() || body.description?.trim() || '',
           relatedType: 'behavior',
           relatedId: res.meta.last_row_id,
+          execCtx: ctx.execCtx,
         });
       }
     }

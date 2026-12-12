@@ -8,8 +8,15 @@
     <meta property="og:title" content="نسيج مدارس | NASEEJ Schools — مدرسة المتميزين" />
     <meta property="og:description" content="نظام متكامل لإدارة المدارس الأهلية العراقية — مدرسة المتميزين" />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#F7F7F5" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111216" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="نسيج مدارس" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -17,7 +24,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="app-canvas text-[#161618] dark:text-zinc-100 antialiased selection:bg-[#161618] selection:text-white dark:selection:bg-white dark:selection:text-[#161618]">
+  <body class="app-canvas text-[#1A1C22] dark:text-slate-100 antialiased selection:bg-[#161618] selection:text-white dark:selection:bg-white dark:selection:text-[#161618]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

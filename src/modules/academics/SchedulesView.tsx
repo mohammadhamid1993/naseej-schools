@@ -175,7 +175,7 @@ export function SchedulesView() {
                 <button
                   type="button"
                   onClick={() => setShowAddSlot(true)}
-                  className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
                   <span>إضافة حصة</span>
@@ -185,7 +185,7 @@ export function SchedulesView() {
                   <button
                     type="button"
                     onClick={() => setShowAddExam(true)}
-                    className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
                   >
                     <Plus className="w-4 h-4" />
                     <span>موعد امتحان</span>
@@ -193,7 +193,7 @@ export function SchedulesView() {
                   <button
                     type="button"
                     onClick={handlePublishExamSchedules}
-                    className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <BellRing className="w-4 h-4" />
                     <span>نشر وإشعار الطلاب</span>
@@ -206,12 +206,14 @@ export function SchedulesView() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full shadow-xs">
           <button
             type="button"
             onClick={() => setTab('weekly')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'weekly' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'weekly'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             الجدول الأسبوعي للحصص
@@ -219,8 +221,10 @@ export function SchedulesView() {
           <button
             type="button"
             onClick={() => setTab('exams')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'exams' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'exams'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             جدول الامتحانات
@@ -231,7 +235,7 @@ export function SchedulesView() {
           <select
             value={selectedSectionId}
             onChange={(e) => setSelectedSectionId(Number(e.target.value))}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+            className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
           >
             <option value={0}>جميع الشعب</option>
             {sections.map((s) => (
@@ -249,9 +253,9 @@ export function SchedulesView() {
         slots.length === 0 ? (
           <EmptyState title="لا توجد حصص مسجلة في الجدول بعد" />
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">اليوم</th>
                   <th className="text-start py-3 px-4">الحصة</th>
@@ -299,9 +303,9 @@ export function SchedulesView() {
       ) : examSchedules.length === 0 ? (
         <EmptyState title="لا توجد مواعيد امتحانات منشورة حالياً" />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">التاريخ</th>
                 <th className="text-start py-3 px-4">الوقت</th>

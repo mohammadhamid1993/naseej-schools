@@ -249,7 +249,7 @@ export function SecurityAdminView() {
               <button
                 type="button"
                 onClick={() => setShowAddUser(true)}
-                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>إنشاء حساب مستخدم</span>
@@ -259,7 +259,7 @@ export function SecurityAdminView() {
               <button
                 type="button"
                 onClick={handleCreateBackup}
-                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <DatabaseBackup className="w-4 h-4" />
                 <span>إنشاء نسخة احتياطية يدوية الآن</span>
@@ -269,13 +269,15 @@ export function SecurityAdminView() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-fit">
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
         {canUsers && (
           <button
             type="button"
             onClick={() => setTab('users')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'users' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'users'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             الحسابات والصلاحيات
@@ -285,8 +287,10 @@ export function SecurityAdminView() {
           <button
             type="button"
             onClick={() => setTab('resets')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'resets' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'resets'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             طلبات استعادة كلمة المرور
@@ -296,8 +300,10 @@ export function SecurityAdminView() {
           <button
             type="button"
             onClick={() => setTab('audit')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'audit' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'audit'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             سجل العمليات (Audit Log)
@@ -307,8 +313,10 @@ export function SecurityAdminView() {
           <button
             type="button"
             onClick={() => setTab('backups')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'backups' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'backups'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             النسخ الاحتياطي والاستعادة
@@ -319,9 +327,9 @@ export function SecurityAdminView() {
       {loading ? (
         <LoadingSkeleton rows={5} />
       ) : tab === 'users' ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الاسم الكامل</th>
                 <th className="text-start py-3 px-4">رقم الهاتف</th>
@@ -357,9 +365,9 @@ export function SecurityAdminView() {
         resets.length === 0 ? (
           <EmptyState title="لا توجد طلبات استعادة كلمة مرور حالياً" />
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">هاتف الحساب</th>
                   <th className="text-start py-3 px-4">صاحب الحساب / ولي الأمر</th>
@@ -392,7 +400,7 @@ export function SecurityAdminView() {
                           <button
                             type="button"
                             onClick={() => handleIssueResetPin(r.id)}
-                            className="px-3 py-1.5 rounded bg-teal-800 hover:bg-teal-900 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                            className="px-3.5 py-1.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold inline-flex items-center gap-1.5"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
                             <span>{r.status === 'issued' ? 'إعادة توليد رمز + واتساب' : 'توليد رمز مؤقت'}</span>
@@ -402,7 +410,7 @@ export function SecurityAdminView() {
                           <button
                             type="button"
                             onClick={() => handleRejectReset(r.id)}
-                            className="px-2.5 py-1.5 rounded border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-xs font-medium inline-flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-full border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-xs font-semibold inline-flex items-center gap-1"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             <span>رفض</span>
@@ -418,13 +426,13 @@ export function SecurityAdminView() {
         )
       ) : tab === 'audit' ? (
         <div className="space-y-3">
-          <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
+          <div className="p-3.5 rounded-[22px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2 shadow-xs">
             <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>سجل العمليات محمي وغير قابل للحذف أو التعديل من أي مستخدم بما في ذلك مدير المدرسة.</span>
           </div>
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الوقت</th>
                   <th className="text-start py-3 px-4">المستخدم والدور</th>
@@ -459,9 +467,9 @@ export function SecurityAdminView() {
           description="يعمل النسخ التلقائي يومياً عبر Cloudflare Cron Trigger، ويمكنك إنشاء نسخة يدوية الآن."
         />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">التاريخ</th>
                 <th className="text-start py-3 px-4">النوع والحماية</th>
@@ -526,7 +534,7 @@ export function SecurityAdminView() {
             placeholder="الاسم الكامل *"
             value={userForm.fullName}
             onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
           <input
             type="tel"
@@ -535,12 +543,12 @@ export function SecurityAdminView() {
             placeholder="رقم الهاتف *"
             value={userForm.phone}
             onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
           />
           <select
             value={userForm.role}
             onChange={(e) => setUserForm({ ...userForm, role: e.target.value as UserRole })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           >
             {user?.role === 'principal' && <option value="principal">مدير المدرسة</option>}
             {user?.role !== 'accountant' && (
@@ -560,9 +568,9 @@ export function SecurityAdminView() {
             placeholder="كلمة مرور أولية (سيُطلب تغييرها عند الدخول)"
             value={userForm.password}
             onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold">
             إنشاء الحساب
           </button>
         </form>
@@ -576,7 +584,7 @@ export function SecurityAdminView() {
       >
         {issuedPinInfo && (
           <div className="space-y-4 text-sm">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center space-y-1.5">
+            <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center space-y-1.5">
               <div className="text-xs text-slate-500">
                 الرمز المؤقت لمرة واحدة للحساب: <strong>{issuedPinInfo.userName || issuedPinInfo.recipientPhone}</strong>
               </div>
@@ -597,7 +605,7 @@ export function SecurityAdminView() {
                 onChange={(e) =>
                   setIssuedPinInfo((prev) => (prev ? { ...prev, whatsappTargetPhone: e.target.value } : prev))
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
               />
             </div>
 
@@ -609,7 +617,7 @@ export function SecurityAdminView() {
                 onChange={(e) =>
                   setIssuedPinInfo((prev) => (prev ? { ...prev, whatsappMessage: e.target.value } : prev))
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs leading-relaxed"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs leading-relaxed"
               />
             </div>
 
@@ -620,14 +628,14 @@ export function SecurityAdminView() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleMarkWhatsAppOpened(issuedPinInfo.requestId)}
-                  className="flex-1 py-2.5 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>إرسال عبر واتساب</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               ) : (
-                <span className="flex-1 py-2.5 px-4 rounded-lg bg-slate-200 text-slate-500 text-xs text-center">
+                <span className="flex-1 py-2.5 px-4 rounded-full bg-slate-200 text-slate-500 text-xs text-center">
                   أدخل رقم هاتف صالح لفتح واتساب
                 </span>
               )}
@@ -638,7 +646,7 @@ export function SecurityAdminView() {
                   navigator.clipboard?.writeText(issuedPinInfo.whatsappMessage);
                   showToast('success', 'تم نسخ الرسالة والرمز');
                 }}
-                className="py-2.5 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="py-2.5 px-4 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>نسخ الرسالة</span>

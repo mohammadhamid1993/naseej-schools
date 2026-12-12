@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="120" fill="#161618"/>
+  <rect x="34" y="34" width="444" height="444" rx="96" fill="#F7F7F5" fill-opacity="0.06" stroke="#E7F3E2" stroke-opacity="0.22" stroke-width="4"/>
+  <!-- Outer Crest -->
+  <path d="M256 92L384 142V248C384 334 328 396 256 424C184 396 128 334 128 248V142L256 92Z" fill="#E7F3E2" fill-opacity="0.14" stroke="#E7F3E2" stroke-width="14" stroke-linejoin="round"/>
+  <!-- Open Book -->
+  <path d="M174 226C198 214 230 218 256 234C282 218 314 214 338 226V312C314 300 282 304 256 320C230 304 198 300 174 312V226Z" fill="#F7F7F5"/>
+  <path d="M256 234V320" stroke="#161618" stroke-width="8" stroke-linecap="round"/>
+  <!-- Academic Star / Lantern -->
+  <circle cx="256" cy="172" r="22" fill="#E7F3E2"/>
+  <circle cx="256" cy="172" r="10" fill="#2F6D36"/>
+  <!-- Accent Bar -->
+  <rect x="208" y="348" width="96" height="14" rx="7" fill="#E7F3E2"/>
+</svg>

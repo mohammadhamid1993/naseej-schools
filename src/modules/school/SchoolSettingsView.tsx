@@ -79,7 +79,7 @@ export function SchoolSettingsView() {
 
       <form
         onSubmit={handleSave}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5 max-w-3xl"
+        className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-6 space-y-5 max-w-3xl shadow-xs"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -89,7 +89,7 @@ export function SchoolSettingsView() {
               required
               value={form.schoolNameAr}
               onChange={(e) => setForm({ ...form, schoolNameAr: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -99,7 +99,7 @@ export function SchoolSettingsView() {
               required
               value={form.schoolNameEn}
               onChange={(e) => setForm({ ...form, schoolNameEn: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -108,7 +108,7 @@ export function SchoolSettingsView() {
               type="text"
               value={form.principalName}
               onChange={(e) => setForm({ ...form, principalName: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -118,7 +118,7 @@ export function SchoolSettingsView() {
               value={form.signatureText}
               onChange={(e) => setForm({ ...form, signatureText: e.target.value })}
               placeholder="مدير مدرسة المتميزين الأهلية"
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -128,7 +128,7 @@ export function SchoolSettingsView() {
               dir="ltr"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
           </div>
           <div>
@@ -138,7 +138,7 @@ export function SchoolSettingsView() {
               dir="ltr"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -147,7 +147,7 @@ export function SchoolSettingsView() {
               type="text"
               value={form.city}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -156,7 +156,7 @@ export function SchoolSettingsView() {
               type="text"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <div>
@@ -165,7 +165,7 @@ export function SchoolSettingsView() {
               type="number"
               value={form.passingScoreDefault}
               onChange={(e) => setForm({ ...form, passingScoreDefault: Number(e.target.value) })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
           </div>
           <div>
@@ -174,13 +174,13 @@ export function SchoolSettingsView() {
               type="number"
               value={form.maxScoreDefault}
               onChange={(e) => setForm({ ...form, maxScoreDefault: Number(e.target.value) })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="w-full px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
           </div>
         </div>
 
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+        <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-4">
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
             <Upload className="w-4 h-4" />
             <span>تحديث شعار المدرسة (R2)</span>
             <input type="file" accept="image/*" className="hidden" onChange={handleUploadLogo} />
@@ -189,7 +189,7 @@ export function SchoolSettingsView() {
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-2.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold disabled:opacity-60"
+            className="px-6 py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold disabled:opacity-60"
           >
             {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
           </button>

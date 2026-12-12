@@ -23,42 +23,44 @@
   }
 }
 
-/* Soft Warm Ivory Canvas with Subtle Corner Apricot Wash (Matches Reference Aesthetic) */
+/* Mobile-First Warm Off-White & Pastel Canvas */
 .app-canvas {
   background-color: #f7f7f5;
-  background-image: radial-gradient(70% 48% at 88% 0%, rgba(246, 221, 198, 0.58) 0%, rgba(247, 247, 245, 0) 100%);
-  background-attachment: fixed;
+  background-image:
+    radial-gradient(circle at top right, rgba(251, 207, 178, 0.25), transparent 55%),
+    radial-gradient(circle at 12% 18%, rgba(212, 232, 217, 0.22), transparent 45%);
 }
 
 .dark .app-canvas {
   background-color: #111216;
-  background-image: radial-gradient(65% 45% at 88% 0%, rgba(56, 48, 42, 0.45) 0%, rgba(17, 18, 22, 0) 100%);
-  background-attachment: fixed;
+  background-image:
+    radial-gradient(circle at top right, rgba(45, 72, 62, 0.16), transparent 55%),
+    radial-gradient(circle at 12% 18%, rgba(76, 48, 66, 0.14), transparent 45%);
 }
 
-/* Featured Pastel Gradient Cards */
+/* Reference Pastel Card Surfaces */
 .pastel-sage-sand {
-  background: linear-gradient(135deg, #bfe4c8 0%, #e0e2ba 54%, #f2dcb6 100%);
+  background: linear-gradient(135deg, #e2f1df 0%, #efe8d4 100%);
 }
 
 .dark .pastel-sage-sand {
-  background: linear-gradient(135deg, #1d2e24 0%, #272b20 54%, #30271d 100%);
+  background: linear-gradient(135deg, #1f2e26 0%, #2a271f 100%);
 }
 
 .pastel-blush-rose {
-  background: linear-gradient(135deg, #fbd5ec 0%, #fbeaf5 62%, #fff7fb 100%);
+  background: linear-gradient(135deg, #fce3ed 0%, #f5ddfb 100%);
 }
 
 .dark .pastel-blush-rose {
-  background: linear-gradient(135deg, #321f2b 0%, #261d25 62%, #1d1c22 100%);
+  background: linear-gradient(135deg, #2d1f28 0%, #291e30 100%);
 }
 
 .pastel-sky-ice {
-  background: linear-gradient(135deg, #d7ecfb 0%, #ebf5fc 60%, #f8fcff 100%);
+  background: linear-gradient(135deg, #e3f0fc 0%, #edf4ff 100%);
 }
 
 .dark .pastel-sky-ice {
-  background: linear-gradient(135deg, #1b2a36 0%, #1d232d 60%, #1a1c22 100%);
+  background: linear-gradient(135deg, #1b2734 0%, #1e2433 100%);
 }
 
 /* Mobile-First Utilities */

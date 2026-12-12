@@ -88,7 +88,7 @@ export function DocumentsView() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة / حفظ بصيغة PDF</span>
@@ -96,11 +96,11 @@ export function DocumentsView() {
           }
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 shadow-xs">
           <select
             value={template}
             onChange={(e) => setTemplate(e.target.value as DocTemplate)}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           >
             <option value="tuition_receipt">1. وصل استلام الأقساط</option>
             <option value="enrollment_confirmation">2. تأييد استمرار الطالب بالدراسة</option>
@@ -115,7 +115,7 @@ export function DocumentsView() {
             <select
               value={selectedReceiptId}
               onChange={(e) => setSelectedReceiptId(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               {ledger.length === 0 && <option value={0}>لا توجد وصولات بعد</option>}
               {ledger.map((r) => (
@@ -128,7 +128,7 @@ export function DocumentsView() {
             <select
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               {students.length === 0 && <option value={0}>لا يوجد طلاب بعد</option>}
               {students.map((s) => (
@@ -145,32 +145,32 @@ export function DocumentsView() {
               value={letterTarget}
               onChange={(e) => setLetterTarget(e.target.value)}
               placeholder="الجهة الموجه إليها الكتاب"
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           )}
         </div>
 
         {template === 'official_letter' && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 space-y-3 shadow-xs">
             <input
               type="text"
               value={letterSubject}
               onChange={(e) => setLetterSubject(e.target.value)}
               placeholder="موضوع الكتاب"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
             <textarea
               rows={3}
               value={letterBody}
               onChange={(e) => setLetterBody(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
         )}
       </div>
 
       {/* Printable Official Document A4 Sheet */}
-      <div className="print-only-area bg-white text-slate-900 border border-slate-300 rounded-xl p-8 sm:p-12 max-w-4xl mx-auto shadow-xs">
+      <div className="print-only-area bg-white text-slate-900 border border-slate-300 rounded-lg p-8 sm:p-12 max-w-4xl mx-auto">
         {/* Header with Logo, School Name, Serial, Issue Date */}
         <div className="flex items-center justify-between border-b-2 border-teal-900 pb-5">
           <div className="space-y-1">
@@ -185,7 +185,7 @@ export function DocumentsView() {
             src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
             alt={schoolNameAr}
             referrerPolicy="no-referrer"
-            className="w-16 h-16 rounded-xl object-cover border border-slate-200"
+            className="w-16 h-16 rounded-lg object-cover border border-slate-200"
           />
 
           <div className="text-end text-xs space-y-1 tabular-nums">
@@ -298,7 +298,7 @@ export function DocumentsView() {
           )}
 
           {template === 'student_id_card' && (
-            <div className="max-w-md mx-auto border-2 border-teal-900 rounded-2xl p-6 space-y-4 bg-slate-50">
+            <div className="max-w-md mx-auto border-2 border-teal-900 rounded-lg p-6 space-y-4 bg-slate-50">
               <div className="flex items-center justify-between border-b border-slate-300 pb-3">
                 <div>
                   <div className="text-sm font-bold text-teal-950">{schoolNameAr}</div>
@@ -307,7 +307,7 @@ export function DocumentsView() {
                 <img
                   src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
                   alt={schoolNameAr}
-                  className="w-10 h-10 rounded-lg object-cover"
+                  className="w-10 h-10 rounded-md object-cover"
                 />
               </div>
               <div className="flex items-center gap-4">
@@ -315,7 +315,7 @@ export function DocumentsView() {
                   <ProtectedImage
                     src={student.photoUrl}
                     alt={student.fullName}
-                    className="w-16 h-16 rounded-xl object-cover border border-slate-300 shrink-0"
+                    className="w-16 h-16 rounded-lg object-cover border border-slate-300 shrink-0"
                   />
                 )}
                 <div className="space-y-1.5 text-sm">

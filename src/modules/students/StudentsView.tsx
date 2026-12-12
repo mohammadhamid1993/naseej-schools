@@ -183,7 +183,7 @@ export function StudentsView() {
             <button
               type="button"
               onClick={() => setShowCreate(true)}
-              className="px-4 py-2 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>تسجيل طالب جديد</span>
@@ -195,19 +195,19 @@ export function StudentsView() {
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute top-3 start-3.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute top-3.5 start-4" />
           <input
             type="text"
             value={searchQ}
             onChange={(e) => setSearchQ(e.target.value)}
             placeholder="بحث بالاسم أو الرقم المدرسي أو الهاتف..."
-            className="w-full ps-10 pe-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+            className="w-full ps-10 pe-4 py-2.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-sm shadow-xs"
           />
         </div>
         <select
           value={filterGradeId}
           onChange={(e) => setFilterGradeId(e.target.value)}
-          className="px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+          className="px-4 py-2.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-sm shadow-xs"
         >
           <option value="">جميع الصفوف</option>
           {grades.map((g) => (
@@ -237,9 +237,9 @@ export function StudentsView() {
           }
         />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الرقم المدرسي</th>
                 <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -252,15 +252,17 @@ export function StudentsView() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {students.map((st) => (
-                <tr key={st.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                <tr key={st.id} className="hover:bg-[#F7F7F5]/60 dark:hover:bg-slate-800/40">
                   <td className="py-3 px-4 font-mono text-xs tabular-nums">{st.schoolCode}</td>
                   <td className="py-3 px-4 font-semibold">
                     <button
                       type="button"
                       onClick={() => openDetail(st.id)}
-                      className="text-teal-800 dark:text-teal-400 hover:underline flex items-center gap-2"
+                      className="inline-flex items-center gap-2 text-[#1A1C22] dark:text-slate-100 hover:underline text-start"
                     >
-                      <User className="w-3.5 h-3.5 shrink-0" />
+                      <span className="w-7 h-7 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                        <User className="w-3.5 h-3.5" />
+                      </span>
                       <span>{st.fullName}</span>
                     </button>
                   </td>
@@ -450,7 +452,7 @@ export function StudentsView() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="text-xs font-bold">ربط ولي الأمر (يدعم عدة أبناء على نفس الحساب)</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
@@ -533,13 +535,13 @@ export function StudentsView() {
       >
         {detail && (
           <div className="space-y-5 text-sm">
-            <div className="flex items-start gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="flex items-start gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
               <ProtectedImage
                 src={detail.student.photoUrl}
                 alt={detail.student.fullName}
-                className="w-20 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                className="w-20 h-20 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                 fallback={
-                  <div className="w-20 h-20 rounded-xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
+                  <div className="w-20 h-20 rounded-md bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
                     <User className="w-7 h-7" />
                   </div>
                 }
@@ -547,7 +549,7 @@ export function StudentsView() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
                 <div>
                   <span className="text-xs text-slate-500">الرقم المدرسي:</span>{' '}
-                  <strong className="font-mono">{detail.student.schoolCode}</strong>
+                  <strong className="font-mono tabular-nums">{detail.student.schoolCode}</strong>
                 </div>
                 <div>
                   <span className="text-xs text-slate-500">الحالة الصحية:</span>{' '}
@@ -583,7 +585,7 @@ export function StudentsView() {
 
             <div>
               <h3 className="text-xs font-bold text-slate-500 mb-2">السجل الدراسي لجميع السنوات</h3>
-              <div className="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950">
                     <tr>

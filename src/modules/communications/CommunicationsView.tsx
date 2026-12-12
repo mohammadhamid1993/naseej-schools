@@ -154,7 +154,7 @@ export function CommunicationsView() {
               <button
                 type="button"
                 onClick={() => setShowAddAnn(true)}
-                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>نشر إعلان</span>
@@ -164,7 +164,7 @@ export function CommunicationsView() {
               <button
                 type="button"
                 onClick={() => setShowAddMsg(true)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5"
               >
                 <Mail className="w-4 h-4" />
                 <span>رسالة إدارية لمستخدم</span>
@@ -174,12 +174,14 @@ export function CommunicationsView() {
         }
       />
 
-      <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-fit">
+      <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
         <button
           type="button"
           onClick={() => setTab('announcements')}
-          className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-            tab === 'announcements' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+            tab === 'announcements'
+              ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+              : 'text-slate-500'
           }`}
         >
           الإعلانات المدرسية
@@ -187,8 +189,10 @@ export function CommunicationsView() {
         <button
           type="button"
           onClick={() => setTab('messages')}
-          className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-            tab === 'messages' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+            tab === 'messages'
+              ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+              : 'text-slate-500'
           }`}
         >
           الرسائل الإدارية
@@ -205,7 +209,7 @@ export function CommunicationsView() {
             {announcements.map((a) => (
               <div
                 key={a.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-2.5"
+                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-2.5 shadow-xs"
               >
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-base font-bold">{a.title}</h3>
@@ -243,7 +247,7 @@ export function CommunicationsView() {
           {messages.map((m) => (
             <div
               key={m.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-2"
+              className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-2 shadow-xs"
             >
               <div className="flex items-center justify-between">
                 <div className="font-bold text-sm">{m.subject}</div>
@@ -266,7 +270,7 @@ export function CommunicationsView() {
             placeholder="عنوان الإعلان *"
             value={annForm.title}
             onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
           <textarea
             rows={4}
@@ -274,13 +278,13 @@ export function CommunicationsView() {
             placeholder="نص الإعلان *"
             value={annForm.body}
             onChange={(e) => setAnnForm({ ...annForm, body: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
           <div className="grid grid-cols-2 gap-3">
             <select
               value={annForm.targetRole}
               onChange={(e) => setAnnForm({ ...annForm, targetRole: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               <option value="all">جميع المستخدمين</option>
               <option value="parent">أولياء الأمور</option>
@@ -290,7 +294,7 @@ export function CommunicationsView() {
             <select
               value={annForm.targetStageId}
               onChange={(e) => setAnnForm({ ...annForm, targetStageId: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               <option value="">كل المراحل</option>
               {stages.map((s) => (
@@ -302,7 +306,7 @@ export function CommunicationsView() {
             <select
               value={annForm.targetGradeId}
               onChange={(e) => setAnnForm({ ...annForm, targetGradeId: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               <option value="">كل الصفوف</option>
               {grades.map((g) => (
@@ -314,7 +318,7 @@ export function CommunicationsView() {
             <select
               value={annForm.targetSectionId}
               onChange={(e) => setAnnForm({ ...annForm, targetSectionId: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               <option value="">كل الشعب</option>
               {sections.map((s) => (
@@ -324,12 +328,12 @@ export function CommunicationsView() {
               ))}
             </select>
           </div>
-          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs cursor-pointer">
+          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs cursor-pointer">
             <Upload className="w-3.5 h-3.5" />
             <span>{annForm.attachmentName || 'إرفاق صورة أو ملف (R2)'}</span>
             <input type="file" className="hidden" onChange={handleUploadAttachment} />
           </label>
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-sm font-semibold">
             نشر الإعلان
           </button>
         </form>
@@ -340,7 +344,7 @@ export function CommunicationsView() {
           <select
             value={msgForm.recipientUserId}
             onChange={(e) => setMsgForm({ ...msgForm, recipientUserId: Number(e.target.value) })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           >
             {usersList.map((u) => (
               <option key={u.id} value={u.id}>
@@ -354,7 +358,7 @@ export function CommunicationsView() {
             placeholder="موضوع الرسالة *"
             value={msgForm.subject}
             onChange={(e) => setMsgForm({ ...msgForm, subject: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
           <textarea
             rows={4}
@@ -362,9 +366,9 @@ export function CommunicationsView() {
             placeholder="نص الرسالة الإدارية *"
             value={msgForm.body}
             onChange={(e) => setMsgForm({ ...msgForm, body: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-sm font-semibold">
             إرسال الرسالة
           </button>
         </form>

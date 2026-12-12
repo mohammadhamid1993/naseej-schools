@@ -106,7 +106,7 @@ export function ParentsView() {
             <button
               type="button"
               onClick={() => setShowCreateParent(true)}
-              className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>حساب ولي أمر جديد</span>
@@ -114,7 +114,7 @@ export function ParentsView() {
             <button
               type="button"
               onClick={() => setShowLinkModal(true)}
-              className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <Link2 className="w-4 h-4" />
               <span>ربط طالب بولي أمر</span>
@@ -128,9 +128,9 @@ export function ParentsView() {
       ) : parents.length === 0 ? (
         <EmptyState title="لا توجد حسابات أولياء أمور مسجلة" />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">اسم ولي الأمر</th>
                 <th className="text-start py-3 px-4">رقم الهاتف</th>

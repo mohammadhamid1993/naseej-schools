@@ -6,10 +6,11 @@ import { handleAuthRoutes } from './routes/auth';
 import { handleCommunicationRoutes } from './routes/communications';
 import { handleFinanceRoutes } from './routes/finance';
 import { handleOperationRoutes, runBackupSnapshot } from './routes/operations';
+import { handlePwaRoutes } from './routes/pwa';
 import { handleSchoolRoutes } from './routes/school';
 import { handleStaffRoutes } from './routes/staff';
 import { handleStudentRoutes } from './routes/students';
-import { errorResponse, jsonResponse, type WorkerEnv } from './types';
+import { errorResponse, jsonResponse, type ExecutionContextLike, type WorkerEnv } from './types';
 
 function resolveAllowedCorsOrigin(request: Request, url: URL, env: WorkerEnv): string | null {
   const origin = request.headers.get('Origin');
@@ -40,7 +41,8 @@ function withCorsHeaders(response: Response, allowedOrigin: string | null): Resp
   const headers = new Headers(response.headers);
   headers.set('Access-Control-Allow-Origin', allowedOrigin);
   headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, If-None-Match');
+  headers.set('Access-Control-Expose-Headers', 'ETag');
   headers.set('Vary', 'Origin');
   return new Response(response.body, {
     status: response.status,
@@ -50,7 +52,7 @@ function withCorsHeaders(response: Response, allowedOrigin: string | null): Resp
 }
 
 export default {
-  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+  async fetch(request: Request, env: WorkerEnv, execCtx?: ExecutionContextLike): Promise<Response> {
     const rawUrl = new URL(request.url);
     const normalizedPathname =
       !rawUrl.pathname.startsWith('/api/files/') && rawUrl.pathname.length > 1 && rawUrl.pathname.endsWith('/')
@@ -74,7 +76,7 @@ export default {
       if (allowedOrigin) {
         headers.set('Access-Control-Allow-Origin', allowedOrigin);
         headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-        headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, If-None-Match');
         headers.set('Access-Control-Max-Age', '86400');
         headers.set('Vary', 'Origin');
       }
@@ -118,6 +120,7 @@ export default {
             instanceCode: env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
             bindings: { DB: dbOk, BUCKET: bucketOk, KV: kvOk },
             schemaReady: schemaOk,
+            webPushConfigured: Boolean(env.VAPID_PUBLIC_KEY?.trim() && env.VAPID_PRIVATE_KEY?.trim()),
           },
           dbOk && schemaOk && bucketOk ? 200 : 503
         ),
@@ -149,7 +152,7 @@ export default {
         );
       }
 
-      const ctx = { env, user };
+      const ctx = { env, user, execCtx };
 
       const handlers = [
         handleAuthRoutes,
@@ -160,6 +163,7 @@ export default {
         handleFinanceRoutes,
         handleCommunicationRoutes,
         handleOperationRoutes,
+        handlePwaRoutes,
       ];
 
       for (const handler of handlers) {

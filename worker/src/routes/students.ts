@@ -1,7 +1,7 @@
 import { getAuthorizedStudentIdsForUser, requireAuth, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
 import { hashPassword } from '../lib/crypto';
-import { errorResponse, jsonResponse, type RequestContext } from '../types';
+import { errorResponse, etagJsonResponse, jsonResponse, type RequestContext } from '../types';
 
 export async function handleStudentRoutes(
   request: Request,
@@ -71,9 +71,15 @@ export async function handleStudentRoutes(
       bindings.push(like, like, like);
     }
 
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 0), 0), 500);
+    const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
     sql += ` GROUP BY s.id ORDER BY g.sort_order ASC, s.full_name ASC`;
+    if (limit > 0) {
+      sql += ` LIMIT ? OFFSET ?`;
+      bindings.push(limit, offset);
+    }
     const rows = await env.DB.prepare(sql).bind(...bindings).all();
-    return jsonResponse({ students: rows.results });
+    return etagJsonResponse(request, { students: rows.results });
   }
 
   const studentDetailMatch = path.match(/^\/api\/students\/(\d+)$/);

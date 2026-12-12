@@ -19,6 +19,8 @@ import { DocumentsView } from './modules/documents/DocumentsView';
 import { ReportsExcelView } from './modules/reports/ReportsExcelView';
 import { GlobalSearchView } from './modules/admin/GlobalSearchView';
 import { SecurityAdminView } from './modules/admin/SecurityAdminView';
+import { PwaSettingsView } from './modules/app/PwaSettingsView';
+import { IOSInstallGuideModal } from './components/layout/IOSInstallGuideModal';
 
 function MainRouter() {
   const { user, activeNav, toast } = useApp();
@@ -59,6 +61,8 @@ function MainRouter() {
         return <SecurityAdminView />;
       case 'settings':
         return <SchoolSettingsView />;
+      case 'app_pwa':
+        return <PwaSettingsView />;
       default:
         return <DashboardView />;
     }
@@ -68,7 +72,7 @@ function MainRouter() {
     <>
       {toast && (
         <div
-          className={`no-print fixed bottom-5 end-5 z-50 px-4 py-3 rounded-xl text-xs font-semibold border shadow-sm ${
+          className={`no-print fixed bottom-5 end-5 z-50 px-4 py-3 rounded-2xl text-xs font-semibold border shadow-xl ${
             toast.type === 'success'
               ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
               : 'bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800'
@@ -83,6 +87,7 @@ function MainRouter() {
       ) : (
         <AppShell>{renderSection()}</AppShell>
       )}
+      <IOSInstallGuideModal />
     </>
   );
 }

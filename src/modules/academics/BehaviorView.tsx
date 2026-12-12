@@ -74,7 +74,7 @@ export function BehaviorView() {
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="px-4 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>تسجيل مخالفة / تنبيه</span>
@@ -88,9 +88,9 @@ export function BehaviorView() {
       ) : records.length === 0 ? (
         <EmptyState title="لا توجد مخالفات أو تنبيهات مسجلة" />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">التاريخ</th>
                 <th className="text-start py-3 px-4">الطالب</th>
@@ -105,12 +105,14 @@ export function BehaviorView() {
                 <tr key={r.id}>
                   <td className="py-3 px-4 tabular-nums">{r.incidentDate}</td>
                   <td className="py-3 px-4 font-semibold">{r.studentName}</td>
-                  <td className="py-3 px-4 font-medium">
-                    {r.recordType === 'violation'
-                      ? 'مخالفة'
-                      : r.recordType === 'warning'
-                        ? 'تنبيه'
-                        : 'ملاحظة إدارية'}
+                  <td className="py-3 px-4 font-semibold">
+                    {r.recordType === 'violation' ? (
+                      <span className="text-rose-700 dark:text-rose-400">مخالفة</span>
+                    ) : r.recordType === 'warning' ? (
+                      <span className="text-amber-700 dark:text-amber-400">تنبيه</span>
+                    ) : (
+                      <span className="text-slate-600 dark:text-slate-300">ملاحظة إدارية</span>
+                    )}
                   </td>
                   <td className="py-3 px-4">
                     <div className="font-semibold">{r.title}</div>

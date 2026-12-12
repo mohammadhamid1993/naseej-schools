@@ -5,6 +5,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer as createViteServer } from 'vite';
 import workerApp from './worker/src/index';
+import { generateVapidKeyPair } from './worker/src/lib/webpush';
 import type { D1Database, D1PreparedStatement, KVNamespace, R2Bucket, WorkerEnv } from './worker/src/types';
 
 const DATA_DIR = path.resolve(process.cwd(), '.naseej-data');
@@ -233,6 +234,23 @@ function createKVAdapter(): KVNamespace {
   };
 }
 
+const VAPID_DEV_PATH = path.join(DATA_DIR, 'vapid-dev.json');
+async function loadOrInitDevVapid(): Promise<{ publicKey?: string; privateKey?: string }> {
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    return { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+  }
+  try {
+    if (fs.existsSync(VAPID_DEV_PATH)) {
+      return JSON.parse(fs.readFileSync(VAPID_DEV_PATH, 'utf-8')) as { publicKey: string; privateKey: string };
+    }
+    const kp = await generateVapidKeyPair();
+    fs.writeFileSync(VAPID_DEV_PATH, JSON.stringify(kp));
+    return kp;
+  } catch {
+    return {};
+  }
+}
+
 const workerEnv: WorkerEnv = {
   DB: createD1Adapter(sqlite),
   BUCKET: createR2Adapter(),
@@ -240,9 +258,17 @@ const workerEnv: WorkerEnv = {
   SESSION_SECRET: process.env.SESSION_SECRET,
   SCHOOL_INSTANCE_CODE: process.env.SCHOOL_INSTANCE_CODE || 'AL_MUMAYIZEEN_01',
   BACKUP_ENCRYPTION_KEY: process.env.BACKUP_ENCRYPTION_KEY,
+  VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+  VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT || 'mailto:admin@naseej-schools.iq',
 };
 
 async function startServer() {
+  const devVapid = await loadOrInitDevVapid();
+  if (!workerEnv.VAPID_PUBLIC_KEY && devVapid.publicKey) {
+    workerEnv.VAPID_PUBLIC_KEY = devVapid.publicKey;
+    workerEnv.VAPID_PRIVATE_KEY = devVapid.privateKey;
+  }
   const app = express();
   app.set('trust proxy', 1);
 

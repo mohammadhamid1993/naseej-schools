@@ -145,13 +145,15 @@ export function AttendanceView() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full shadow-xs">
           {canMark && (
             <button
               type="button"
               onClick={() => setTab('mark')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-                tab === 'mark' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                tab === 'mark'
+                  ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                  : 'text-slate-500'
               }`}
             >
               تسجيل الحضور اليومي
@@ -160,8 +162,10 @@ export function AttendanceView() {
           <button
             type="button"
             onClick={() => setTab('report')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'report' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'report'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             التقارير والسجل
@@ -170,8 +174,10 @@ export function AttendanceView() {
             <button
               type="button"
               onClick={() => setTab('logs')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-                tab === 'logs' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                tab === 'logs'
+                  ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                  : 'text-slate-500'
               }`}
             >
               سجل التعديلات
@@ -184,7 +190,7 @@ export function AttendanceView() {
             <select
               value={selectedSectionId}
               onChange={(e) => setSelectedSectionId(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
             >
               {sections.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -198,7 +204,7 @@ export function AttendanceView() {
               <select
                 value={selectedSubjectId}
                 onChange={(e) => setSelectedSubjectId(Number(e.target.value))}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
               >
                 <option value={0}>حضور عام لليوم</option>
                 {subjects.map((sub) => (
@@ -211,7 +217,7 @@ export function AttendanceView() {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
+                className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
               />
             </>
           ) : (
@@ -219,7 +225,7 @@ export function AttendanceView() {
               type="month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
             />
           )}
         </div>
@@ -232,9 +238,9 @@ export function AttendanceView() {
           <EmptyState title="لا يوجد طلاب في هذه الشعبة" />
         ) : (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">الرقم المدرسي</th>
                     <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -256,10 +262,10 @@ export function AttendanceView() {
                               onClick={() =>
                                 setStatusMap((p) => ({ ...p, [st.id]: { ...p[st.id], status: 'present' } }))
                               }
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border ${
+                              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 border ${
                                 current === 'present'
                                   ? 'bg-emerald-700 text-white border-emerald-700'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                  : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
                               <Check className="w-3.5 h-3.5" />
@@ -270,10 +276,10 @@ export function AttendanceView() {
                               onClick={() =>
                                 setStatusMap((p) => ({ ...p, [st.id]: { ...p[st.id], status: 'absent' } }))
                               }
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border ${
+                              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 border ${
                                 current === 'absent'
                                   ? 'bg-rose-700 text-white border-rose-700'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                  : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
                               <X className="w-3.5 h-3.5" />
@@ -284,10 +290,10 @@ export function AttendanceView() {
                               onClick={() =>
                                 setStatusMap((p) => ({ ...p, [st.id]: { ...p[st.id], status: 'late' } }))
                               }
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border ${
+                              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 border ${
                                 current === 'late'
                                   ? 'bg-amber-600 text-white border-amber-600'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                  : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
                               <Clock className="w-3.5 h-3.5" />
@@ -306,7 +312,7 @@ export function AttendanceView() {
                               }))
                             }
                             placeholder="سبب أو ملاحظة..."
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                            className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
                           />
                         </td>
                       </tr>
@@ -320,7 +326,7 @@ export function AttendanceView() {
                 type="button"
                 disabled={saving}
                 onClick={saveAttendance}
-                className="px-6 py-2.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold disabled:opacity-60"
+                className="px-6 py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold disabled:opacity-60"
               >
                 {saving ? 'جاري الحفظ...' : 'حفظ سجل الحضور'}
               </button>
@@ -331,9 +337,9 @@ export function AttendanceView() {
         logs.length === 0 ? (
           <EmptyState title="لا توجد تعديلات مسجلة في الحضور" />
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الطالب</th>
                   <th className="text-start py-3 px-4">التاريخ</th>
@@ -360,17 +366,27 @@ export function AttendanceView() {
         )
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <StatCard label="أيام الحضور" value={presentCount} tone="green" />
-            <StatCard label="أيام الغياب" value={absentCount} tone="red" />
-            <StatCard label="حالات التأخير" value={lateCount} tone="amber" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <StatCard label="أيام الحضور" value={presentCount} tone="green" icon={<Check className="w-4 h-4" />} />
+            <StatCard
+              label="أيام الغياب"
+              value={absentCount}
+              tone={absentCount > 0 ? 'red' : 'neutral'}
+              icon={<X className="w-4 h-4" />}
+            />
+            <StatCard
+              label="حالات التأخير"
+              value={lateCount}
+              tone={lateCount > 0 ? 'amber' : 'neutral'}
+              icon={<Clock className="w-4 h-4" />}
+            />
           </div>
           {records.length === 0 ? (
             <EmptyState title="لا توجد سجلات حضور في هذا الشهر" />
           ) : (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">التاريخ</th>
                     <th className="text-start py-3 px-4">الطالب</th>

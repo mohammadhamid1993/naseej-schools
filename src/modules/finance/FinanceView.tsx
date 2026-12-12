@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Clock, Plus, RotateCcw, TrendingUp, Wallet } from 'lucide-react';
 import { hasPermission } from '../../../shared/permissions';
 import type { FinancialLedgerEntry, SalaryRecord, Student, TuitionPlan } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
@@ -240,7 +240,7 @@ export function FinanceView() {
                   setPayForm((p) => ({ ...p, idempotencyKey: `pay-${Date.now()}` }));
                   setShowPayModal(true);
                 }}
-                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>قبض قسط وإصدار وصل</span>
@@ -248,14 +248,14 @@ export function FinanceView() {
               <button
                 type="button"
                 onClick={() => setShowPlanModal(true)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
               >
                 تحديد قسط / خصم
               </button>
               <button
                 type="button"
                 onClick={() => setShowEntryModal(true)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
               >
                 إيراد / مصروف تشغيلي
               </button>
@@ -265,39 +265,44 @@ export function FinanceView() {
       />
 
       {canReports && report && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <StatCard
             label="رصيد الصندوق الحالي"
             value={`${report.summary.cashboxBalance.toLocaleString()} د.ع`}
+            subtext={`المتوقع: ${report.summary.totalExpectedNet.toLocaleString()} د.ع`}
             tone="teal"
+            icon={<Wallet className="w-4 h-4" />}
           />
           <StatCard
             label="الأقساط المحصلة"
             value={`${report.summary.collectedTuition.toLocaleString()} د.ع`}
-            subtext={`المتوقع الصافي: ${report.summary.totalExpectedNet.toLocaleString()} د.ع`}
             tone="green"
+            icon={<CheckCircle2 className="w-4 h-4" />}
           />
           <StatCard
             label="الديون والمتأخرات"
             value={`${report.summary.outstandingDebts.toLocaleString()} د.ع`}
             tone={report.summary.outstandingDebts > 0 ? 'amber' : 'neutral'}
+            icon={<Clock className="w-4 h-4" />}
           />
           <StatCard
             label="صافي الأرباح (P&L)"
             value={`${report.summary.netProfit.toLocaleString()} د.ع`}
-            subtext={`المصروفات والرواتب: ${report.summary.totalOutflow.toLocaleString()} د.ع`}
             tone={report.summary.netProfit >= 0 ? 'green' : 'red'}
+            icon={<TrendingUp className="w-4 h-4" />}
           />
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full shadow-xs">
           <button
             type="button"
             onClick={() => setTab('tuition')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'tuition' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'tuition'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             الأقساط والذمم
@@ -305,8 +310,10 @@ export function FinanceView() {
           <button
             type="button"
             onClick={() => setTab('ledger')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'ledger' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'ledger'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             سجل الصندوق والوصولات
@@ -316,8 +323,10 @@ export function FinanceView() {
               <button
                 type="button"
                 onClick={() => setTab('salaries')}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-                  tab === 'salaries' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  tab === 'salaries'
+                    ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                    : 'text-slate-500'
                 }`}
               >
                 رواتب الكادر
@@ -325,8 +334,10 @@ export function FinanceView() {
               <button
                 type="button"
                 onClick={() => setTab('reports')}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-                  tab === 'reports' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  tab === 'reports'
+                    ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                    : 'text-slate-500'
                 }`}
               >
                 الأرباح والخسائر
@@ -342,9 +353,9 @@ export function FinanceView() {
         visiblePlans.length === 0 ? (
           <EmptyState title="لا توجد خطط أقساط مسجلة حتى الآن" />
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الرقم المدرسي</th>
                   <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -381,9 +392,9 @@ export function FinanceView() {
         visibleLedger.length === 0 ? (
           <EmptyState title="لا توجد عمليات مالية مقيدة بعد" />
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">التاريخ</th>
                   <th className="text-start py-3 px-4">رقم الوصل</th>
@@ -455,13 +466,13 @@ export function FinanceView() {
               type="month"
               value={salaryMonth}
               onChange={(e) => setSalaryMonth(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
             />
             {canManage && (
               <button
                 type="button"
                 onClick={handleGenerateSalaries}
-                className="px-4 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-xs font-semibold"
               >
                 احتساب مستحقات رواتب الشهر
               </button>
@@ -470,7 +481,7 @@ export function FinanceView() {
           {salaries.length === 0 ? (
             <EmptyState title="لم يتم توليد كشف رواتب لهذا الشهر بعد" />
           ) : (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
@@ -503,7 +514,7 @@ export function FinanceView() {
                                 setPaySalaryTarget(sr);
                                 setSalaryPayAmount(sr.remainingAmount);
                               }}
-                              className="px-3 py-1 rounded bg-teal-800 text-white text-xs font-medium"
+                              className="px-3 py-1 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-xs font-medium"
                             >
                               صرف راتب
                             </button>
@@ -519,7 +530,7 @@ export function FinanceView() {
         </div>
       ) : (
         report && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-6 space-y-6 shadow-xs">
             <h2 className="text-base font-bold">التقرير المالي الشهري (الإيرادات مقابل المصروفات)</h2>
             <SimpleBarChart
               data={report.monthlySeries.map((m) => ({
@@ -539,7 +550,7 @@ export function FinanceView() {
           <select
             value={planForm.studentId}
             onChange={(e) => setPlanForm({ ...planForm, studentId: Number(e.target.value) })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           >
             {students.map((s) => (
               <option key={s.id} value={s.id}>
@@ -556,7 +567,7 @@ export function FinanceView() {
                 min={0}
                 value={planForm.totalAmount}
                 onChange={(e) => setPlanForm({ ...planForm, totalAmount: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
               />
             </div>
             <div>
@@ -566,7 +577,7 @@ export function FinanceView() {
                 min={0}
                 value={planForm.discountAmount}
                 onChange={(e) => setPlanForm({ ...planForm, discountAmount: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -575,9 +586,9 @@ export function FinanceView() {
             placeholder="سبب الخصم (مثال: أخوة / تفوق)"
             value={planForm.discountReason}
             onChange={(e) => setPlanForm({ ...planForm, discountReason: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-sm font-semibold">
             حفظ القسط الدراسي
           </button>
         </form>
@@ -588,7 +599,7 @@ export function FinanceView() {
           <select
             value={payForm.studentId}
             onChange={(e) => setPayForm({ ...payForm, studentId: Number(e.target.value) })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           >
             {students.map((s) => (
               <option key={s.id} value={s.id}>
@@ -604,13 +615,13 @@ export function FinanceView() {
               placeholder="المبلغ (د.ع)"
               value={payForm.amount}
               onChange={(e) => setPayForm({ ...payForm, amount: Number(e.target.value) })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
             <input
               type="date"
               value={payForm.entryDate}
               onChange={(e) => setPayForm({ ...payForm, entryDate: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
           </div>
           <input
@@ -618,9 +629,9 @@ export function FinanceView() {
             placeholder="ملاحظة / رقم القسط"
             value={payForm.description}
             onChange={(e) => setPayForm({ ...payForm, description: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-sm font-semibold">
             تأكيد القبض وإصدار الوصل
           </button>
         </form>
@@ -634,7 +645,7 @@ export function FinanceView() {
               onChange={(e) =>
                 setEntryForm({ ...entryForm, entryType: e.target.value as 'other_revenue' | 'expense' })
               }
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             >
               <option value="expense">مصروف تشغيلي (صرف)</option>
               <option value="other_revenue">إيراد آخر (قبض)</option>
@@ -643,7 +654,7 @@ export function FinanceView() {
               type="date"
               value={entryForm.entryDate}
               onChange={(e) => setEntryForm({ ...entryForm, entryDate: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
           </div>
           <input
@@ -652,7 +663,7 @@ export function FinanceView() {
             placeholder="التصنيف (كهرباء، صيانة، قرطاسية، رسوم تسجيل...)"
             value={entryForm.category}
             onChange={(e) => setEntryForm({ ...entryForm, category: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -662,14 +673,14 @@ export function FinanceView() {
               placeholder="المبلغ (د.ع)"
               value={entryForm.amount || ''}
               onChange={(e) => setEntryForm({ ...entryForm, amount: Number(e.target.value) })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
             />
             <input
               type="text"
               placeholder="الجهة المستفيدة"
               value={entryForm.beneficiary}
               onChange={(e) => setEntryForm({ ...entryForm, beneficiary: e.target.value })}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
             />
           </div>
           <input
@@ -677,9 +688,9 @@ export function FinanceView() {
             placeholder="التفاصيل"
             value={entryForm.description}
             onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-sm font-semibold">
             حفظ القيد المالي
           </button>
         </form>
@@ -702,9 +713,9 @@ export function FinanceView() {
             placeholder="سبب عكس العملية (إلزامي) *"
             value={reverseReason}
             onChange={(e) => setReverseReason(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-rose-700 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold">
             تأكيد عكس العملية
           </button>
         </form>
@@ -723,9 +734,9 @@ export function FinanceView() {
             max={paySalaryTarget?.remainingAmount}
             value={salaryPayAmount}
             onChange={(e) => setSalaryPayAmount(Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+            className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
           />
-          <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-800 text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-sm font-semibold">
             تأكيد صرف الراتب
           </button>
         </form>

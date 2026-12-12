@@ -102,7 +102,7 @@ export function HomeworkView() {
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="px-4 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>نشر واجب جديد</span>
@@ -120,7 +120,7 @@ export function HomeworkView() {
           {homeworks.map((hw) => (
             <div
               key={hw.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3"
+              className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 space-y-3 shadow-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>

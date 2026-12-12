@@ -33,6 +33,8 @@ const REQUIRED_TABLES = [
   'audit_logs',
   'r2_objects_meta',
   'backups',
+  'push_subscriptions',
+  'push_delivery_dedupe',
 ] as const;
 
 const CREATE_TABLE_STATEMENTS: string[] = [
@@ -413,6 +415,23 @@ const CREATE_TABLE_STATEMENTS: string[] = [
     created_by_name TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT NOT NULL DEFAULT '',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    last_error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS push_delivery_dedupe (
+    dedupe_key TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 const INDEX_STATEMENTS: string[] = [
@@ -444,6 +463,11 @@ const INDEX_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_r2_category ON r2_objects_meta(category)`,
   `CREATE INDEX IF NOT EXISTS idx_r2_student ON r2_objects_meta(student_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_push_sub_user ON push_subscriptions(user_id, is_active)`,
+  `CREATE INDEX IF NOT EXISTS idx_push_dedupe_created ON push_delivery_dedupe(created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_announcements_year_created ON announcements(academic_year_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_homeworks_year_created ON homeworks(academic_year_id, created_at)`,
 ];
 
 const SEED_STATEMENTS: string[] = [

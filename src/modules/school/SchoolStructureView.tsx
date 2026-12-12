@@ -179,7 +179,7 @@ export function SchoolStructureView() {
             <button
               type="button"
               onClick={() => setShowSectionModal(true)}
-              className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة شعبة</span>
@@ -187,7 +187,7 @@ export function SchoolStructureView() {
             <button
               type="button"
               onClick={() => setShowSubjectModal(true)}
-              className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة مادة</span>
@@ -195,7 +195,7 @@ export function SchoolStructureView() {
             <button
               type="button"
               onClick={() => setShowYearModal(true)}
-              className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <Archive className="w-4 h-4" />
               <span>سنة دراسية جديدة</span>
@@ -204,7 +204,7 @@ export function SchoolStructureView() {
         }
       />
 
-      <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-fit">
+      <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit overflow-x-auto max-w-full shadow-xs">
         {(
           [
             ['stages', 'المراحل والصفوف'],
@@ -217,9 +217,9 @@ export function SchoolStructureView() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${
               tab === key
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -236,7 +236,7 @@ export function SchoolStructureView() {
             {stages.map((st) => (
               <div
                 key={st.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex items-center justify-between"
+                className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 flex items-center justify-between shadow-xs"
               >
                 <div>
                   <div className="text-sm font-bold">{st.nameAr}</div>
@@ -245,10 +245,10 @@ export function SchoolStructureView() {
                 <button
                   type="button"
                   onClick={() => toggleStage(st)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold ${
                     st.isActive
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
                   }`}
                 >
                   {st.isActive ? 'مفعلة' : 'معطلة'}
@@ -257,9 +257,9 @@ export function SchoolStructureView() {
             ))}
           </div>
 
-          <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">المرحلة</th>
                   <th className="text-start py-3 px-4">الصف الدراسي</th>
@@ -291,9 +291,9 @@ export function SchoolStructureView() {
           </div>
         </div>
       ) : tab === 'sections' ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">المرحلة</th>
                 <th className="text-start py-3 px-4">الصف</th>
@@ -316,9 +316,9 @@ export function SchoolStructureView() {
           </table>
         </div>
       ) : tab === 'subjects' ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الصف</th>
                 <th className="text-start py-3 px-4">المادة</th>
@@ -341,9 +341,9 @@ export function SchoolStructureView() {
           </table>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">السنة الدراسية</th>
                 <th className="text-start py-3 px-4">من تاريخ</th>
@@ -370,7 +370,7 @@ export function SchoolStructureView() {
                       <button
                         type="button"
                         onClick={() => setPromoteYear(y)}
-                        className="px-3 py-1.5 rounded-lg bg-teal-800 text-white text-xs font-semibold"
+                        className="px-3 py-1.5 rounded-md bg-teal-800 hover:bg-teal-900 dark:bg-teal-700 text-white text-xs font-semibold"
                       >
                         تفعيل وترحيل الطلاب وأرشفة السابقة
                       </button>

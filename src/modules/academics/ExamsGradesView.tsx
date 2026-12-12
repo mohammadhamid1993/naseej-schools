@@ -210,7 +210,7 @@ export function ExamsGradesView() {
               <button
                 type="button"
                 onClick={handleApproveSectionGrades}
-                className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>اعتماد ونشر النتائج</span>
@@ -220,7 +220,7 @@ export function ExamsGradesView() {
               <button
                 type="button"
                 onClick={() => setShowAddExamType(true)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <Plus className="w-4 h-4" />
                 <span>نوع امتحان جديد</span>
@@ -231,13 +231,15 @@ export function ExamsGradesView() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full overflow-x-auto max-w-full shadow-xs">
           {canEnter && (
             <button
               type="button"
               onClick={() => setTab('entry')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-                tab === 'entry' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                tab === 'entry'
+                  ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                  : 'text-slate-500'
               }`}
             >
               جدول إدخال الدرجات
@@ -246,8 +248,10 @@ export function ExamsGradesView() {
           <button
             type="button"
             onClick={() => setTab('transcript')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'transcript' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+              tab === 'transcript'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             كشف الدرجات والنتيجة
@@ -256,8 +260,10 @@ export function ExamsGradesView() {
             <button
               type="button"
               onClick={() => setTab('settings')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-                tab === 'settings' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                tab === 'settings'
+                  ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                  : 'text-slate-500'
               }`}
             >
               إعدادات الأوزان والامتحانات
@@ -276,7 +282,7 @@ export function ExamsGradesView() {
                 const firstSub = subjects.find((sb) => sb.gradeId === sec?.gradeId);
                 if (firstSub) setSubjectId(firstSub.id);
               }}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
             >
               {sections.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -287,7 +293,7 @@ export function ExamsGradesView() {
             <select
               value={subjectId}
               onChange={(e) => setSubjectId(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
             >
               {(gradeSubjects.length > 0 ? gradeSubjects : subjects).map((sub) => (
                 <option key={sub.id} value={sub.id}>
@@ -298,7 +304,7 @@ export function ExamsGradesView() {
             <select
               value={examTypeId}
               onChange={(e) => setExamTypeId(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
             >
               {examTypes.map((et) => (
                 <option key={et.id} value={et.id}>
@@ -317,9 +323,9 @@ export function ExamsGradesView() {
           <EmptyState title="لا يوجد طلاب في هذه الشعبة" />
         ) : (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">الرقم المدرسي</th>
                     <th className="text-start py-3 px-4">اسم الطالب</th>
@@ -344,7 +350,7 @@ export function ExamsGradesView() {
                               step="0.5"
                               value={scoreMap[st.id] ?? ''}
                               onChange={(e) => setScoreMap((p) => ({ ...p, [st.id]: e.target.value }))}
-                              className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
+                              className="w-28 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
                             />
                             <span className="text-xs text-slate-400 tabular-nums">/ {max}</span>
                           </div>
@@ -368,7 +374,7 @@ export function ExamsGradesView() {
               <button
                 type="button"
                 onClick={handleSaveBulkGrades}
-                className="px-6 py-2.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold"
+                className="px-6 py-2.5 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold"
               >
                 حفظ درجات الجدول
               </button>
@@ -376,9 +382,9 @@ export function ExamsGradesView() {
           </div>
         )
       ) : tab === 'settings' && canManageStructure ? (
-        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">نوع الامتحان</th>
                 <th className="text-start py-3 px-4">التصنيف</th>
@@ -405,7 +411,7 @@ export function ExamsGradesView() {
               <select
                 value={transcriptStudentId}
                 onChange={(e) => setTranscriptStudentId(Number(e.target.value))}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                className="px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
               >
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -417,7 +423,7 @@ export function ExamsGradesView() {
                 <button
                   type="button"
                   onClick={() => setActiveNav('documents')}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   <Printer className="w-4 h-4" />
                   <span>إصدار كشف رسمي PDF</span>
@@ -432,7 +438,7 @@ export function ExamsGradesView() {
               description="تظهر النتائج للطلاب وأولياء الأمور فور اعتمادها رسمياً من إدارة المدرسة."
             />
           ) : (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+            <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[24px] p-6 space-y-5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h2 className="text-lg font-bold">{transcript.student.fullName}</h2>

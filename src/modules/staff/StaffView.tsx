@@ -98,7 +98,7 @@ export function StaffView() {
               <button
                 type="button"
                 onClick={() => setShowAddStaff(true)}
-                className="px-3.5 py-2 rounded-lg bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>إضافة مدرس / موظف</span>
@@ -108,7 +108,7 @@ export function StaffView() {
               <button
                 type="button"
                 onClick={() => setShowAddLeave(true)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1A1C22] text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <CalendarOff className="w-4 h-4" />
                 <span>تسجيل إجازة</span>
@@ -119,12 +119,14 @@ export function StaffView() {
       />
 
       {canLeaves && (
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-fit">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-full w-fit shadow-xs">
           <button
             type="button"
             onClick={() => setTab('directory')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'directory' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'directory'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             دليل الكادر
@@ -132,8 +134,10 @@ export function StaffView() {
           <button
             type="button"
             onClick={() => setTab('leaves')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${
-              tab === 'leaves' ? 'bg-white dark:bg-slate-800 shadow-xs' : 'text-slate-500'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              tab === 'leaves'
+                ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-xs'
+                : 'text-slate-500'
             }`}
           >
             سجل الإجازات
@@ -147,9 +151,9 @@ export function StaffView() {
         staff.length === 0 ? (
           <EmptyState title="لا يوجد مدرسون أو موظفون مسجلون حتى الآن" />
         ) : (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+              <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                 <tr>
                   <th className="text-start py-3 px-4">الاسم</th>
                   <th className="text-start py-3 px-4">رقم الهاتف</th>
@@ -181,9 +185,9 @@ export function StaffView() {
       ) : leaves.length === 0 ? (
         <EmptyState title="لا توجد إجازات مسجلة" />
       ) : (
-        <div className="bg-white dark:bg-[#1A1C22] border border-black/[0.05] dark:border-white/[0.07] rounded-[24px] overflow-x-auto">
+        <div className="bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] overflow-x-auto shadow-xs">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <thead className="bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
               <tr>
                 <th className="text-start py-3 px-4">الموظف</th>
                 <th className="text-start py-3 px-4">نوع الإجازة</th>

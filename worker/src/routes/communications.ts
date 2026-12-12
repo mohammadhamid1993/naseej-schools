@@ -1,7 +1,7 @@
 import { getAuthorizedStudentIdsForUser, requireAuth, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
 import { createNotification } from '../lib/notifications';
-import { errorResponse, jsonResponse, type RequestContext } from '../types';
+import { errorResponse, etagJsonResponse, jsonResponse, type RequestContext } from '../types';
 
 export async function handleCommunicationRoutes(
   request: Request,
@@ -20,18 +20,22 @@ export async function handleCommunicationRoutes(
     const yearId = Number(url.searchParams.get('academicYearId') || 1);
 
     if (user!.role === 'principal' || user!.role === 'vice_admin') {
-      const rows = await env.DB.prepare(
-        `SELECT a.id, a.academic_year_id as academicYearId, a.title, a.body,
+      const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 0), 0), 200);
+      const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
+      let sql = `SELECT a.id, a.academic_year_id as academicYearId, a.title, a.body,
                 a.target_role as targetRole, a.target_stage_id as targetStageId,
                 a.target_grade_id as targetGradeId, a.target_section_id as targetSectionId,
                 a.attachment_url as attachmentUrl, a.attachment_name as attachmentName,
                 a.created_by as createdBy, u.full_name as createdByName, a.created_at as createdAt
          FROM announcements a JOIN users u ON u.id = a.created_by
-         WHERE a.academic_year_id = ? ORDER BY a.id DESC`
-      )
-        .bind(yearId)
-        .all();
-      return jsonResponse({ announcements: rows.results });
+         WHERE a.academic_year_id = ? ORDER BY a.id DESC`;
+      const bind: unknown[] = [yearId];
+      if (limit > 0) {
+        sql += ` LIMIT ? OFFSET ?`;
+        bind.push(limit, offset);
+      }
+      const rows = await env.DB.prepare(sql).bind(...bind).all();
+      return etagJsonResponse(request, { announcements: rows.results });
     }
 
     // Filter announcements relevant to user role or their student/children's stage/grade/section
@@ -76,7 +80,7 @@ export async function handleCommunicationRoutes(
       );
     });
 
-    return jsonResponse({ announcements: filtered });
+    return etagJsonResponse(request, { announcements: filtered });
   }
 
   if (path === '/api/announcements' && method === 'POST') {
@@ -128,13 +132,14 @@ export async function handleCommunicationRoutes(
     }
     const targetUsers = await env.DB.prepare(userSql).bind(...userBind).all<{ id: number }>();
     for (const u of targetUsers.results) {
-      await createNotification(env.DB, {
+      await createNotification(env, {
         userId: u.id,
         category: 'announcements',
         title: `إعلان مدرسي: ${body.title.trim()}`,
         body: body.body.trim().slice(0, 140),
         relatedType: 'announcement',
         relatedId: res.meta.last_row_id,
+        execCtx: ctx.execCtx,
       });
     }
 
@@ -179,7 +184,7 @@ export async function handleCommunicationRoutes(
       ? await env.DB.prepare(sql).bind(user!.id, user!.id).all()
       : await env.DB.prepare(sql).bind(user!.id).all();
 
-    return jsonResponse({ messages: rows.results });
+    return etagJsonResponse(request, { messages: rows.results });
   }
 
   if (path === '/api/messages' && method === 'POST') {
@@ -203,13 +208,14 @@ export async function handleCommunicationRoutes(
       .bind(user!.id, body.recipientUserId, body.subject.trim(), body.body.trim())
       .run();
 
-    await createNotification(env.DB, {
+    await createNotification(env, {
       userId: body.recipientUserId,
       category: 'admin_message',
       title: `رسالة إدارية: ${body.subject.trim()}`,
       body: body.body.trim().slice(0, 120),
       relatedType: 'admin_message',
       relatedId: res.meta.last_row_id,
+      execCtx: ctx.execCtx,
     });
 
     return jsonResponse({ id: res.meta.last_row_id }, 201);
@@ -244,7 +250,7 @@ export async function handleCommunicationRoutes(
       .bind(user!.id)
       .first<{ cnt: number }>();
 
-    return jsonResponse({ notifications: rows.results, unreadCount: unreadCount?.cnt ?? 0 });
+    return etagJsonResponse(request, { notifications: rows.results, unreadCount: unreadCount?.cnt ?? 0 });
   }
 
   const readNotifMatch = path.match(/^\/api\/notifications\/(\d+)\/read$/);
