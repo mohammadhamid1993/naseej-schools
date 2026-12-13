@@ -6,6 +6,18 @@ import { useApp } from '../../context/AppContext';
 import { apiFetch } from '../../lib/api';
 import { LoadingSkeleton, SimpleBarChart, StatCard } from '../../components/ui/Primitives';
 
+interface EarlyWarningItem {
+  id: string;
+  severity: 'high' | 'medium';
+  category: 'attendance' | 'grades' | 'finance';
+  titleAr: string;
+  titleEn: string;
+  detailAr: string;
+  detailEn: string;
+  studentId?: number;
+  targetNav: 'attendance' | 'exams' | 'finance' | 'students';
+}
+
 interface ExecutiveStats {
   students: {
     total: number;
@@ -13,6 +25,8 @@ interface ExecutiveStats {
     byGrade: Array<{ gradeNameAr: string; count: number }>;
     passedEntries: number;
     failedEntries: number;
+    approvedEntries: number;
+    totalGradeEntries: number;
   };
   attendance: {
     date: string;
@@ -29,12 +43,14 @@ interface ExecutiveStats {
     expenses: number;
     salariesPaid: number;
     cashboxBalance: number;
+    overdueStudentsCount: number;
   };
   admin: {
     staff: { teachersCount: number; employeesCount: number; totalStaff: number } | null;
     leavesCount: number;
     announcementsCount: number;
   };
+  earlyWarnings: EarlyWarningItem[];
 }
 
 function PastelStudyCornerSvg() {
@@ -74,8 +90,17 @@ function getWeekDaysAround(dateIso: string, locale: 'ar' | 'en') {
 }
 
 export function DashboardView() {
-  const { user, school, academicYears, activeYearId, locale, setActiveNav, linkedChildren, selectedChildId } =
-    useApp();
+  const {
+    user,
+    school,
+    academicYears,
+    activeYearId,
+    locale,
+    setActiveNav,
+    openStudentOverview,
+    linkedChildren,
+    selectedChildId,
+  } = useApp();
   const [dateFilter, setDateFilter] = useState(() => new Date().toISOString().slice(0, 10));
   const [execData, setExecData] = useState<ExecutiveStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -333,33 +358,75 @@ export function DashboardView() {
                   tone="teal"
                 />
                 <StatCard
-                  label={isAr ? 'نسبة الحضور' : 'Attendance Rate'}
-                  value={`${attRate}%`}
-                  subtext={`${execData.attendance.present} ${isAr ? 'حاضر' : 'present'}`}
+                  label={isAr ? 'الكادر الوظيفي' : 'Active Staff'}
+                  value={execData.admin.staff?.totalStaff ?? 0}
+                  subtext={
+                    isAr
+                      ? `${execData.admin.staff?.teachersCount ?? 0} مدرس · ${execData.admin.leavesCount} إجازة`
+                      : `${execData.admin.staff?.teachersCount ?? 0} teachers · ${execData.admin.leavesCount} leaves`
+                  }
+                  tone="neutral"
+                />
+                <StatCard
+                  label={isAr ? 'الدرجات المعتمدة' : 'Approved Grades'}
+                  value={`${execData.students.approvedEntries}/${execData.students.totalGradeEntries}`}
+                  subtext={
+                    isAr
+                      ? `ناجح: ${execData.students.passedEntries} · راسب: ${execData.students.failedEntries}`
+                      : `Pass: ${execData.students.passedEntries} · Fail: ${execData.students.failedEntries}`
+                  }
                   tone="green"
                 />
                 <StatCard
-                  label={isAr ? 'رصيد الصندوق' : 'Cashbox Balance'}
-                  value={`${execData.finance.cashboxBalance.toLocaleString()} د.ع`}
-                  subtext={`${isAr ? 'محصل:' : 'Collected:'} ${execData.finance.collectedTuition.toLocaleString()}`}
-                  tone="green"
-                />
-                <StatCard
-                  label={isAr ? 'الأقساط المتبقية' : 'Outstanding Tuition'}
-                  value={`${execData.finance.outstandingDebts.toLocaleString()} د.ع`}
-                  subtext={`${isAr ? 'الإيرادات:' : 'Revenue:'} ${execData.finance.totalRevenue.toLocaleString()}`}
-                  tone={execData.finance.outstandingDebts > 0 ? 'amber' : 'neutral'}
+                  label={isAr ? 'ذمم غير مسددة' : 'Overdue Accounts'}
+                  value={`${execData.finance.overdueStudentsCount} ${isAr ? 'طالب' : 'students'}`}
+                  subtext={`${execData.finance.outstandingDebts.toLocaleString()} د.ع`}
+                  tone={execData.finance.overdueStudentsCount > 0 ? 'amber' : 'neutral'}
                 />
               </div>
             </div>
 
-            {/* Row 2: Full-Height Bento — Quick Modules & Charts */}
+            {/* Row 2: Full-Height Bento — Early Warnings + Quick Modules & Charts */}
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
-              <section className="lg:col-span-6 flex flex-col min-h-0 gap-2">
+              <section className="lg:col-span-6 flex flex-col min-h-0 gap-2.5 overflow-y-auto no-scrollbar">
+                {execData.earlyWarnings && execData.earlyWarnings.length > 0 && (
+                  <div className="shrink-0 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[20px] p-3.5 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-xs sm:text-sm font-bold text-[#1A1C22] dark:text-white">
+                        {isAr ? 'مؤشرات الإنذار المبكر' : 'Early Warning Indicators'}
+                      </h2>
+                      <span className="text-[11px] font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                        {execData.earlyWarnings.length} {isAr ? 'تنبيه' : 'alerts'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {execData.earlyWarnings.slice(0, 4).map((w) => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => (w.studentId ? openStudentOverview(w.studentId) : setActiveNav(w.targetNav))}
+                          className={`text-start p-2.5 rounded-2xl border transition-colors ${
+                            w.severity === 'high'
+                              ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-50 dark:hover:bg-rose-950/50'
+                              : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/70 dark:border-amber-900/50 hover:bg-amber-50 dark:hover:bg-amber-950/50'
+                          }`}
+                        >
+                          <div className="text-xs font-bold text-[#1A1C22] dark:text-slate-100 truncate">
+                            {isAr ? w.titleAr : w.titleEn}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400 truncate tabular-nums">
+                            {isAr ? w.detailAr : w.detailEn}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <h2 className="shrink-0 text-xs sm:text-sm font-bold text-[#1A1C22] dark:text-white px-0.5">
                   {isAr ? 'ملخص الأقسام الإدارية والأكاديمية' : 'Departments & Modules Summary'}
                 </h2>
-                <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 gap-2.5 auto-rows-fr overflow-y-auto no-scrollbar">
+                <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 gap-2.5 auto-rows-fr">
                   {moduleCards.map((row) => (
                     <button
                       key={row.nav}

@@ -66,6 +66,7 @@ export async function runBackupSnapshot(
     'financial_ledger',
     'salary_records',
     'announcements',
+    'announcement_reads',
     'admin_messages',
     'notifications',
     'r2_objects_meta',
@@ -300,11 +301,125 @@ export async function handleOperationRoutes(
     const gradeStats = await env.DB.prepare(
       `SELECT
         SUM(CASE WHEN score >= passing_score THEN 1 ELSE 0 END) as passedEntries,
-        SUM(CASE WHEN score < passing_score THEN 1 ELSE 0 END) as failedEntries
+        SUM(CASE WHEN score < passing_score THEN 1 ELSE 0 END) as failedEntries,
+        SUM(CASE WHEN is_approved = 1 THEN 1 ELSE 0 END) as approvedEntries,
+        COUNT(*) as totalEntries
        FROM student_grades WHERE academic_year_id = ?`
     )
       .bind(yearId)
-      .first<{ passedEntries: number; failedEntries: number }>();
+      .first<{ passedEntries: number; failedEntries: number; approvedEntries: number; totalEntries: number }>();
+
+    const [absentStudents, lowSections, overduePlans] = await Promise.all([
+      env.DB.prepare(
+        `SELECT ar.student_id as studentId, s.full_name as studentName, COUNT(*) as absentCount
+         FROM attendance_records ar
+         JOIN students s ON s.id = ar.student_id
+         WHERE ar.academic_year_id = ? AND ar.status = 'absent' AND s.status = 'active'
+         GROUP BY ar.student_id
+         HAVING COUNT(*) >= 3
+         ORDER BY absentCount DESC LIMIT 5`
+      )
+        .bind(yearId)
+        .all<{ studentId: number; studentName: string; absentCount: number }>(),
+      env.DB.prepare(
+        `SELECT sub.name_ar as subjectNameAr, g.name_ar as gradeNameAr,
+                COUNT(*) as totalCount,
+                SUM(CASE WHEN sg.score < sg.passing_score THEN 1 ELSE 0 END) as failCount
+         FROM student_grades sg
+         JOIN subjects sub ON sub.id = sg.subject_id
+         JOIN grades g ON g.id = sub.grade_id
+         WHERE sg.academic_year_id = ?
+         GROUP BY sg.subject_id
+         HAVING COUNT(*) >= 3 AND (SUM(CASE WHEN sg.score < sg.passing_score THEN 1 ELSE 0 END) * 1.0 / COUNT(*)) >= 0.3
+         ORDER BY failCount DESC LIMIT 3`
+      )
+        .bind(yearId)
+        .all<{ subjectNameAr: string; gradeNameAr: string; totalCount: number; failCount: number }>(),
+      env.DB.prepare(
+        `SELECT tp.student_id as studentId, s.full_name as studentName,
+                ((tp.total_amount - tp.discount_amount) - COALESCE((
+                  SELECT SUM(fl.amount) FROM financial_ledger fl
+                  WHERE fl.student_id = tp.student_id AND fl.academic_year_id = tp.academic_year_id
+                    AND fl.entry_type = 'tuition_payment' AND fl.status = 'approved'
+                ), 0)) as remaining
+         FROM tuition_plans tp
+         JOIN students s ON s.id = tp.student_id
+         WHERE tp.academic_year_id = ? AND s.status = 'active'`
+      )
+        .bind(yearId)
+        .all<{ studentId: number; studentName: string; remaining: number }>(),
+    ]);
+
+    const overdueCount = overduePlans.results.filter((p) => p.remaining > 0).length;
+    const totalRevenue = (finance?.collectedTuition ?? 0) + (finance?.otherRevenue ?? 0);
+    const totalOutflow = (finance?.expenses ?? 0) + (finance?.salariesPaid ?? 0);
+    const expenseRatio = totalRevenue > 0 ? Math.round((totalOutflow / totalRevenue) * 100) : 0;
+
+    const earlyWarnings: Array<{
+      id: string;
+      severity: 'high' | 'medium';
+      category: 'attendance' | 'grades' | 'finance';
+      titleAr: string;
+      titleEn: string;
+      detailAr: string;
+      detailEn: string;
+      studentId?: number;
+      targetNav: 'attendance' | 'exams' | 'finance' | 'students';
+    }> = [];
+
+    for (const st of absentStudents.results) {
+      earlyWarnings.push({
+        id: `att-${st.studentId}`,
+        severity: st.absentCount >= 5 ? 'high' : 'medium',
+        category: 'attendance',
+        titleAr: `تكرر غياب: ${st.studentName}`,
+        titleEn: `Repeated Absence: ${st.studentName}`,
+        detailAr: `سجّل ${st.absentCount} أيام غياب خلال السنة الدراسية`,
+        detailEn: `${st.absentCount} recorded absences this year`,
+        studentId: st.studentId,
+        targetNav: 'attendance',
+      });
+    }
+
+    for (const sec of lowSections.results) {
+      const failPct = Math.round((sec.failCount / sec.totalCount) * 100);
+      earlyWarnings.push({
+        id: `grd-${sec.subjectNameAr}-${sec.gradeNameAr}`,
+        severity: failPct >= 45 ? 'high' : 'medium',
+        category: 'grades',
+        titleAr: `تعثر في ${sec.subjectNameAr} (${sec.gradeNameAr})`,
+        titleEn: `Low Mastery: ${sec.subjectNameAr}`,
+        detailAr: `نسبة الرسوب ${failPct}% (${sec.failCount} من ${sec.totalCount} تقييم)`,
+        detailEn: `${failPct}% below passing score`,
+        targetNav: 'exams',
+      });
+    }
+
+    if (overdueCount > 0) {
+      earlyWarnings.push({
+        id: 'fin-overdue',
+        severity: overdueCount >= 10 ? 'high' : 'medium',
+        category: 'finance',
+        titleAr: `${overdueCount} طالب بذمة أقساط غير مسددة`,
+        titleEn: `${overdueCount} student(s) with unpaid tuition`,
+        detailAr: `إجمالي المتبقي ${Math.max(0, (expectedTuition?.totalNet ?? 0) - (finance?.collectedTuition ?? 0)).toLocaleString()} د.ع`,
+        detailEn: `Total due: ${Math.max(0, (expectedTuition?.totalNet ?? 0) - (finance?.collectedTuition ?? 0)).toLocaleString()} IQD`,
+        targetNav: 'finance',
+      });
+    }
+
+    if (totalRevenue > 0 && expenseRatio >= 85) {
+      earlyWarnings.push({
+        id: 'fin-burn',
+        severity: expenseRatio >= 100 ? 'high' : 'medium',
+        category: 'finance',
+        titleAr: `ارتفاع نسبة المصروفات (${expenseRatio}% من الإيرادات)`,
+        titleEn: `High Expense Ratio (${expenseRatio}%)`,
+        detailAr: `المصروفات والرواتب ${totalOutflow.toLocaleString()} د.ع مقابل إيرادات ${totalRevenue.toLocaleString()} د.ع`,
+        detailEn: `Outflow ${totalOutflow.toLocaleString()} vs Revenue ${totalRevenue.toLocaleString()}`,
+        targetNav: 'finance',
+      });
+    }
 
     return jsonResponse({
       students: {
@@ -313,6 +428,8 @@ export async function handleOperationRoutes(
         byGrade: byGrade.results,
         passedEntries: gradeStats?.passedEntries ?? 0,
         failedEntries: gradeStats?.failedEntries ?? 0,
+        approvedEntries: gradeStats?.approvedEntries ?? 0,
+        totalGradeEntries: gradeStats?.totalEntries ?? 0,
       },
       attendance: {
         date: dateFilter,
@@ -325,16 +442,18 @@ export async function handleOperationRoutes(
       finance: {
         collectedTuition: finance?.collectedTuition ?? 0,
         outstandingDebts: Math.max(0, (expectedTuition?.totalNet ?? 0) - (finance?.collectedTuition ?? 0)),
-        totalRevenue: (finance?.collectedTuition ?? 0) + (finance?.otherRevenue ?? 0),
+        totalRevenue,
         expenses: finance?.expenses ?? 0,
         salariesPaid: finance?.salariesPaid ?? 0,
         cashboxBalance: finance?.cashboxBalance ?? 0,
+        overdueStudentsCount: overdueCount,
       },
       admin: {
         staff: staffCounts,
         leavesCount: leavesCount?.cnt ?? 0,
         announcementsCount: announcementsCount?.cnt ?? 0,
       },
+      earlyWarnings,
     });
   }
 

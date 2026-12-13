@@ -26,10 +26,13 @@ export async function handleCommunicationRoutes(
                 a.target_role as targetRole, a.target_stage_id as targetStageId,
                 a.target_grade_id as targetGradeId, a.target_section_id as targetSectionId,
                 a.attachment_url as attachmentUrl, a.attachment_name as attachmentName,
-                a.created_by as createdBy, u.full_name as createdByName, a.created_at as createdAt
+                a.created_by as createdBy, u.full_name as createdByName, a.created_at as createdAt,
+                (SELECT COUNT(*) FROM announcement_reads ar WHERE ar.announcement_id = a.id) as readCount,
+                (SELECT COUNT(*) FROM users tu WHERE tu.is_active = 1 AND (a.target_role IS NULL OR a.target_role = 'all' OR tu.role = a.target_role)) as targetCount,
+                EXISTS(SELECT 1 FROM announcement_reads ar2 WHERE ar2.announcement_id = a.id AND ar2.user_id = ?) as isReadByMe
          FROM announcements a JOIN users u ON u.id = a.created_by
          WHERE a.academic_year_id = ? ORDER BY a.id DESC`;
-      const bind: unknown[] = [yearId];
+      const bind: unknown[] = [user!.id, yearId];
       if (limit > 0) {
         sql += ` LIMIT ? OFFSET ?`;
         bind.push(limit, offset);
@@ -56,11 +59,12 @@ export async function handleCommunicationRoutes(
               a.target_role as targetRole, a.target_stage_id as targetStageId,
               a.target_grade_id as targetGradeId, a.target_section_id as targetSectionId,
               a.attachment_url as attachmentUrl, a.attachment_name as attachmentName,
-              a.created_by as createdBy, u.full_name as createdByName, a.created_at as createdAt
+              a.created_by as createdBy, u.full_name as createdByName, a.created_at as createdAt,
+              EXISTS(SELECT 1 FROM announcement_reads ar WHERE ar.announcement_id = a.id AND ar.user_id = ?) as isReadByMe
        FROM announcements a JOIN users u ON u.id = a.created_by
        WHERE a.academic_year_id = ? ORDER BY a.id DESC`
     )
-      .bind(yearId)
+      .bind(user!.id, yearId)
       .all<{
         id: number;
         targetRole: string | null;
@@ -81,6 +85,60 @@ export async function handleCommunicationRoutes(
     });
 
     return etagJsonResponse(request, { announcements: filtered });
+  }
+
+  const annReadMatch = path.match(/^\/api\/announcements\/(\d+)\/read$/);
+  if (annReadMatch && method === 'POST') {
+    const err = requireAuth(user);
+    if (err) return err;
+    const annId = Number(annReadMatch[1]);
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO announcement_reads (announcement_id, user_id) VALUES (?, ?)`
+    )
+      .bind(annId, user!.id)
+      .run();
+    await env.DB.prepare(
+      `UPDATE notifications SET is_read = 1 WHERE user_id = ? AND related_type = 'announcement' AND related_id = ?`
+    )
+      .bind(user!.id, annId)
+      .run();
+    return jsonResponse({ ok: true });
+  }
+
+  const annReadsListMatch = path.match(/^\/api\/announcements\/(\d+)\/reads$/);
+  if (annReadsListMatch && method === 'GET') {
+    const err = requirePermission(user, 'communications.post_announcement');
+    if (err) return err;
+    const annId = Number(annReadsListMatch[1]);
+    const ann = await env.DB.prepare(`SELECT id, title, target_role as targetRole FROM announcements WHERE id = ?`)
+      .bind(annId)
+      .first<{ id: number; title: string; targetRole: string | null }>();
+    if (!ann) return errorResponse('الإعلان غير موجود', 'Announcement not found', 404);
+
+    const readers = await env.DB.prepare(
+      `SELECT u.id as userId, u.full_name as fullName, u.role, u.phone, ar.read_at as readAt
+       FROM announcement_reads ar
+       JOIN users u ON u.id = ar.user_id
+       WHERE ar.announcement_id = ?
+       ORDER BY ar.read_at DESC`
+    )
+      .bind(annId)
+      .all();
+
+    let unreadSql = `SELECT id as userId, full_name as fullName, role, phone FROM users WHERE is_active = 1 AND id NOT IN (SELECT user_id FROM announcement_reads WHERE announcement_id = ?)`;
+    const unreadBind: unknown[] = [annId];
+    if (ann.targetRole && ann.targetRole !== 'all') {
+      unreadSql += ` AND role = ?`;
+      unreadBind.push(ann.targetRole);
+    }
+    unreadSql += ` ORDER BY role ASC, full_name ASC LIMIT 100`;
+    const unread = await env.DB.prepare(unreadSql).bind(...unreadBind).all();
+
+    return jsonResponse({
+      announcement: ann,
+      readers: readers.results,
+      unread: unread.results,
+    });
   }
 
   if (path === '/api/announcements' && method === 'POST') {

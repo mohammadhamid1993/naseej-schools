@@ -1,3 +1,4 @@
+import { hasAnyPermission } from '../../../shared/permissions';
 import { getAuthorizedStudentIdsForUser, requireAuth, requirePermission } from '../lib/auth';
 import { writeAuditLog } from '../lib/audit';
 import { hashPassword } from '../lib/crypto';
@@ -130,6 +131,150 @@ export async function handleStudentRoutes(
       .all();
 
     return jsonResponse({ student, academicHistory: history.results, parents: parents.results });
+  }
+
+  const overviewMatch = path.match(/^\/api\/students\/(\d+)\/overview$/);
+  if (overviewMatch && method === 'GET') {
+    const err = requireAuth(user);
+    if (err) return err;
+
+    const studentId = Number(overviewMatch[1]);
+    const yearIdParam = Number(url.searchParams.get('academicYearId') || 0);
+    let yearId = yearIdParam;
+    if (!yearId) {
+      const active = await env.DB.prepare(`SELECT id FROM academic_years WHERE status = 'active' ORDER BY id DESC LIMIT 1`).first<{ id: number }>();
+      yearId = active?.id ?? 1;
+    }
+
+    const authorizedIds = await getAuthorizedStudentIdsForUser(env, user!);
+    if (Array.isArray(authorizedIds) && !authorizedIds.includes(studentId)) {
+      return errorResponse('غير مصرح بعرض ملف هذا الطالب', 'Forbidden', 403);
+    }
+
+    const student = await env.DB.prepare(
+      `SELECT s.id, s.user_id as userId, s.school_code as schoolCode, s.full_name as fullName,
+              s.gender, s.birth_date as birthDate, s.phone, s.address, s.photo_url as photoUrl,
+              s.blood_group as bloodGroup, s.health_status as healthStatus, s.allergies,
+              s.emergency_contact_name as emergencyContactName, s.emergency_contact_phone as emergencyContactPhone,
+              s.status, s.created_at as createdAt,
+              sar.academic_year_id as academicYearId, sar.stage_id as stageId, sar.grade_id as gradeId, sar.section_id as sectionId,
+              g.name_ar as gradeNameAr, sec.name as sectionName, st.name_ar as stageNameAr
+       FROM students s
+       LEFT JOIN student_academic_records sar ON sar.student_id = s.id AND sar.academic_year_id = ?
+       LEFT JOIN grades g ON g.id = sar.grade_id
+       LEFT JOIN sections sec ON sec.id = sar.section_id
+       LEFT JOIN stages st ON st.id = sar.stage_id
+       WHERE s.id = ?`
+    )
+      .bind(yearId, studentId)
+      .first();
+
+    if (!student) return errorResponse('الطالب غير موجود', 'Student not found', 404);
+
+    const [history, parents, attSummary, recentAttendance, behaviorRecords] = await Promise.all([
+      env.DB.prepare(
+        `SELECT sar.id, sar.academic_year_id as academicYearId, ay.name as academicYearName,
+                st.name_ar as stageNameAr, g.name_ar as gradeNameAr, sec.name as sectionName,
+                sar.enrollment_status as enrollmentStatus, sar.final_average as finalAverage, sar.notes
+         FROM student_academic_records sar
+         JOIN academic_years ay ON ay.id = sar.academic_year_id
+         JOIN stages st ON st.id = sar.stage_id
+         JOIN grades g ON g.id = sar.grade_id
+         JOIN sections sec ON sec.id = sar.section_id
+         WHERE sar.student_id = ?
+         ORDER BY ay.id DESC`
+      )
+        .bind(studentId)
+        .all(),
+      env.DB.prepare(
+        `SELECT u.id as parentId, u.full_name as parentName, u.phone as parentPhone, ps.relationship
+         FROM parent_students ps JOIN users u ON u.id = ps.parent_user_id
+         WHERE ps.student_id = ?`
+      )
+        .bind(studentId)
+        .all(),
+      env.DB.prepare(
+        `SELECT
+          SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as presentCount,
+          SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absentCount,
+          SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as lateCount,
+          COUNT(*) as totalCount
+         FROM attendance_records WHERE student_id = ? AND academic_year_id = ?`
+      )
+        .bind(studentId, yearId)
+        .first<{ presentCount: number; absentCount: number; lateCount: number; totalCount: number }>(),
+      env.DB.prepare(
+        `SELECT id, attendance_date as attendanceDate, status, notes
+         FROM attendance_records WHERE student_id = ? AND academic_year_id = ?
+         ORDER BY attendance_date DESC LIMIT 20`
+      )
+        .bind(studentId, yearId)
+        .all(),
+      env.DB.prepare(
+        `SELECT br.id, br.record_type as recordType, br.title, br.description, br.action_taken as actionTaken,
+                br.incident_date as incidentDate, u.full_name as recordedByName
+         FROM behavior_records br
+         JOIN users u ON u.id = br.recorded_by
+         WHERE br.student_id = ? AND br.academic_year_id = ?
+         ORDER BY br.incident_date DESC, br.id DESC LIMIT 20`
+      )
+        .bind(studentId, yearId)
+        .all(),
+    ]);
+
+    let finance: {
+      canView: boolean;
+      tuitionPlan: unknown | null;
+      payments: unknown[];
+    } = { canView: false, tuitionPlan: null, payments: [] };
+
+    if (hasAnyPermission(user!.role, ['finance.manage', 'finance.view_reports', 'finance.view_own_or_children'])) {
+      const tp = await env.DB.prepare(
+        `SELECT tp.id, tp.total_amount as totalAmount, tp.discount_amount as discountAmount,
+                tp.discount_reason as discountReason, (tp.total_amount - tp.discount_amount) as netAmount,
+                COALESCE((
+                  SELECT SUM(fl.amount) FROM financial_ledger fl
+                  WHERE fl.student_id = tp.student_id AND fl.academic_year_id = tp.academic_year_id
+                    AND fl.entry_type = 'tuition_payment' AND fl.status = 'approved'
+                ), 0) as paidAmount,
+                tp.notes
+         FROM tuition_plans tp WHERE tp.student_id = ? AND tp.academic_year_id = ?`
+      )
+        .bind(studentId, yearId)
+        .first<{ netAmount: number; paidAmount: number; [k: string]: unknown }>();
+
+      const payments = await env.DB.prepare(
+        `SELECT id, amount, receipt_number as receiptNumber, entry_date as entryDate, description, status
+         FROM financial_ledger
+         WHERE student_id = ? AND academic_year_id = ? AND entry_type = 'tuition_payment'
+         ORDER BY entry_date DESC, id DESC LIMIT 20`
+      )
+        .bind(studentId, yearId)
+        .all();
+
+      finance = {
+        canView: true,
+        tuitionPlan: tp ? { ...tp, remainingAmount: Math.max(0, tp.netAmount - tp.paidAmount) } : null,
+        payments: payments.results,
+      };
+    }
+
+    return jsonResponse({
+      student,
+      academicHistory: history.results,
+      parents: parents.results,
+      attendance: {
+        summary: {
+          present: attSummary?.presentCount ?? 0,
+          absent: attSummary?.absentCount ?? 0,
+          late: attSummary?.lateCount ?? 0,
+          total: attSummary?.totalCount ?? 0,
+        },
+        recent: recentAttendance.results,
+      },
+      behaviorRecords: behaviorRecords.results,
+      finance,
+    });
   }
 
   if (path === '/api/students' && method === 'POST') {

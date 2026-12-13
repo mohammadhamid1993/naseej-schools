@@ -31,8 +31,19 @@ import type { AppNotification } from '../../../shared/types';
 import { type NavSection, useApp } from '../../context/AppContext';
 import { apiFetch } from '../../lib/api';
 
+import { CommandPaletteModal, type PaletteNavOption } from './CommandPaletteModal';
+
+type NavGroupId = 'academic' | 'admin_finance' | 'system';
+
+const NAV_GROUPS: Array<{ id: NavGroupId; labelAr: string; labelEn: string }> = [
+  { id: 'academic', labelAr: 'الأكاديمية والتعليم', labelEn: 'Academic & Teaching' },
+  { id: 'admin_finance', labelAr: 'الإدارة والمالية', labelEn: 'Admin & Finance' },
+  { id: 'system', labelAr: 'النظام والإعدادات', labelEn: 'System & Settings' },
+];
+
 interface NavItem {
   id: NavSection;
+  group: NavGroupId;
   labelAr: string;
   labelEn: string;
   shortAr: string;
@@ -44,6 +55,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     id: 'dashboard',
+    group: 'academic',
     labelAr: 'الرئيسية',
     labelEn: 'Overview',
     shortAr: 'الرئيسية',
@@ -51,16 +63,53 @@ const NAV_ITEMS: NavItem[] = [
     icon: Home,
   },
   {
-    id: 'school_structure',
-    labelAr: 'الهيكل الدراسي والسنوات',
-    labelEn: 'Structure & Years',
-    shortAr: 'الهيكل',
-    shortEn: 'Structure',
-    icon: Building2,
-    requiredAny: ['academics.manage_structure', 'school.manage_years_archive'],
+    id: 'attendance',
+    group: 'academic',
+    labelAr: 'الحضور والغياب',
+    labelEn: 'Attendance',
+    shortAr: 'الحضور',
+    shortEn: 'Attend',
+    icon: UserCheck,
+  },
+  {
+    id: 'exams',
+    group: 'academic',
+    labelAr: 'الامتحانات والدرجات',
+    labelEn: 'Exams & Grades',
+    shortAr: 'الدرجات',
+    shortEn: 'Grades',
+    icon: Award,
+  },
+  {
+    id: 'homework',
+    group: 'academic',
+    labelAr: 'الواجبات المدرسية',
+    labelEn: 'Homework',
+    shortAr: 'الواجبات',
+    shortEn: 'Tasks',
+    icon: BookOpen,
+  },
+  {
+    id: 'schedules',
+    group: 'academic',
+    labelAr: 'الجداول والامتحانات',
+    labelEn: 'Timetables',
+    shortAr: 'الجداول',
+    shortEn: 'Schedule',
+    icon: Calendar,
+  },
+  {
+    id: 'behavior',
+    group: 'academic',
+    labelAr: 'السلوك والانضباط',
+    labelEn: 'Behavior',
+    shortAr: 'السلوك',
+    shortEn: 'Behavior',
+    icon: ClipboardCheck,
   },
   {
     id: 'students',
+    group: 'admin_finance',
     labelAr: 'الطلاب',
     labelEn: 'Students',
     shortAr: 'الطلاب',
@@ -70,6 +119,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'parents',
+    group: 'admin_finance',
     labelAr: 'أولياء الأمور',
     labelEn: 'Parents',
     shortAr: 'الأهالي',
@@ -79,6 +129,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'staff',
+    group: 'admin_finance',
     labelAr: 'المدرسون والموظفون',
     labelEn: 'Staff & Leaves',
     shortAr: 'الكادر',
@@ -87,47 +138,8 @@ const NAV_ITEMS: NavItem[] = [
     requiredAny: ['staff.view', 'staff.manage'],
   },
   {
-    id: 'attendance',
-    labelAr: 'الحضور والغياب',
-    labelEn: 'Attendance',
-    shortAr: 'الحضور',
-    shortEn: 'Attend',
-    icon: UserCheck,
-  },
-  {
-    id: 'exams',
-    labelAr: 'الامتحانات والدرجات',
-    labelEn: 'Exams & Grades',
-    shortAr: 'الدرجات',
-    shortEn: 'Grades',
-    icon: Award,
-  },
-  {
-    id: 'homework',
-    labelAr: 'الواجبات المدرسية',
-    labelEn: 'Homework',
-    shortAr: 'الواجبات',
-    shortEn: 'Tasks',
-    icon: BookOpen,
-  },
-  {
-    id: 'schedules',
-    labelAr: 'الجداول والامتحانات',
-    labelEn: 'Timetables',
-    shortAr: 'الجداول',
-    shortEn: 'Schedule',
-    icon: Calendar,
-  },
-  {
-    id: 'behavior',
-    labelAr: 'السلوك والانضباط',
-    labelEn: 'Behavior',
-    shortAr: 'السلوك',
-    shortEn: 'Behavior',
-    icon: ClipboardCheck,
-  },
-  {
     id: 'finance',
+    group: 'admin_finance',
     labelAr: 'الإدارة المالية',
     labelEn: 'Finance',
     shortAr: 'المالية',
@@ -137,6 +149,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'communications',
+    group: 'admin_finance',
     labelAr: 'الإعلانات والرسائل',
     labelEn: 'Communications',
     shortAr: 'التواصل',
@@ -145,6 +158,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'documents',
+    group: 'admin_finance',
     labelAr: 'المستندات والطباعة',
     labelEn: 'Official PDFs',
     shortAr: 'الوثائق',
@@ -154,6 +168,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'reports_excel',
+    group: 'admin_finance',
     labelAr: 'التقارير وExcel',
     labelEn: 'Reports & Excel',
     shortAr: 'التقارير',
@@ -162,7 +177,18 @@ const NAV_ITEMS: NavItem[] = [
     requiredAny: ['excel.import_export', 'finance.view_reports', 'attendance.view_reports'],
   },
   {
+    id: 'school_structure',
+    group: 'system',
+    labelAr: 'الهيكل الدراسي والسنوات',
+    labelEn: 'Structure & Years',
+    shortAr: 'الهيكل',
+    shortEn: 'Structure',
+    icon: Building2,
+    requiredAny: ['academics.manage_structure', 'school.manage_years_archive'],
+  },
+  {
     id: 'search',
+    group: 'system',
     labelAr: 'البحث الشامل',
     labelEn: 'Global Search',
     shortAr: 'البحث',
@@ -172,6 +198,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'security_admin',
+    group: 'system',
     labelAr: 'الحسابات والأمان والنسخ',
     labelEn: 'Security & Backups',
     shortAr: 'الأمان',
@@ -181,6 +208,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'settings',
+    group: 'system',
     labelAr: 'إعدادات المدرسة',
     labelEn: 'School Settings',
     shortAr: 'الإعدادات',
@@ -190,6 +218,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'app_pwa',
+    group: 'system',
     labelAr: 'التطبيق والإشعارات',
     labelEn: 'App & Offline',
     shortAr: 'التطبيق',
@@ -241,6 +270,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pwa,
     lastSyncAt,
     syncBusy,
+    storageStats,
+    syncNow,
+    setCommandPaletteOpen,
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -253,6 +285,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!item.requiredAny) return true;
     return hasAnyPermission(user.role, item.requiredAny);
   });
+
+  const paletteNavOptions: PaletteNavOption[] = visibleNavItems.map((item) => {
+    const grp = NAV_GROUPS.find((g) => g.id === item.group);
+    return {
+      id: item.id,
+      labelAr: item.labelAr,
+      labelEn: item.labelEn,
+      groupAr: grp?.labelAr || '',
+      groupEn: grp?.labelEn || '',
+    };
+  });
+
+  const pendingOutboxCount = storageStats?.pendingOutboxCount ?? 0;
 
   const dockIdsByRole: Record<string, NavSection[]> = {
     principal: ['dashboard', 'students', 'attendance', 'finance'],
@@ -324,22 +369,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1 no-scrollbar">
-          {visibleNavItems.map((item) => {
-            const active = activeNav === item.id;
+        <nav className="flex-1 overflow-y-auto p-3 space-y-3.5 no-scrollbar">
+          {NAV_GROUPS.map((group) => {
+            const items = visibleNavItems.filter((item) => item.group === group.id);
+            if (items.length === 0) return null;
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveNav(item.id)}
-                className={`w-full flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-[#F7F7F5] dark:hover:bg-slate-800/70'
-                }`}
-              >
-                <span className="truncate">{locale === 'ar' ? item.labelAr : item.labelEn}</span>
-              </button>
+              <div key={group.id} className="space-y-1">
+                <div className="px-3 pb-0.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-wide">
+                  {locale === 'ar' ? group.labelAr : group.labelEn}
+                </div>
+                {items.map((item) => {
+                  const active = activeNav === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveNav(item.id)}
+                      className={`w-full flex items-center justify-between px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all ${
+                        active
+                          ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-[#F7F7F5] dark:hover:bg-slate-800/70'
+                      }`}
+                    >
+                      <span className="truncate">{locale === 'ar' ? item.labelAr : item.labelEn}</span>
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
@@ -457,22 +513,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <nav className="flex-1 overflow-y-auto p-3 space-y-1 no-scrollbar">
-              {visibleNavItems.map((item) => {
-                const active = activeNav === item.id;
+            <nav className="flex-1 overflow-y-auto p-3 space-y-3.5 no-scrollbar">
+              {NAV_GROUPS.map((group) => {
+                const items = visibleNavItems.filter((item) => item.group === group.id);
+                if (items.length === 0) return null;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveNav(item.id)}
-                    className={`w-full min-h-[44px] flex items-center px-4 py-2 rounded-2xl text-xs font-semibold transition-all ${
-                      active
-                        ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-sm'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-[#F7F7F5] dark:hover:bg-slate-800/70'
-                    }`}
-                  >
-                    <span className="truncate">{locale === 'ar' ? item.labelAr : item.labelEn}</span>
-                  </button>
+                  <div key={group.id} className="space-y-1">
+                    <div className="px-3 pb-0.5 text-[10px] font-bold text-slate-400 dark:text-slate-500">
+                      {locale === 'ar' ? group.labelAr : group.labelEn}
+                    </div>
+                    {items.map((item) => {
+                      const active = activeNav === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveNav(item.id)}
+                          className={`w-full min-h-[44px] flex items-center px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all ${
+                            active
+                              ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] shadow-sm'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-[#F7F7F5] dark:hover:bg-slate-800/70'
+                          }`}
+                        >
+                          <span className="truncate">{locale === 'ar' ? item.labelAr : item.labelEn}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
@@ -527,6 +594,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="h-9 sm:h-9 w-9 sm:w-auto sm:px-3 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#111216] text-slate-600 dark:text-slate-300 flex items-center justify-center gap-2 text-xs font-semibold shadow-xs hover:bg-[#F7F7F5] dark:hover:bg-slate-800 transition-colors"
+              aria-label={locale === 'ar' ? 'بحث سريع' : 'Quick Search'}
+            >
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{locale === 'ar' ? 'بحث' : 'Search'}</span>
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-[#F7F7F5] dark:bg-slate-800 text-[10px] font-mono text-slate-500">
+                Ctrl+K
+              </kbd>
+            </button>
+
             {user?.role === 'parent' && linkedChildren.length > 0 && (
               <select
                 value={selectedChildId ?? ''}
@@ -599,21 +679,75 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
+        {/* Mobile Floating Child Switcher Strip for Parents */}
+        {user?.role === 'parent' && linkedChildren.length > 1 && (
+          <div className="no-print md:hidden shrink-0 px-3 pt-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {linkedChildren.map((child) => {
+              const selected = child.id === (selectedChildId ?? linkedChildren[0]?.id);
+              return (
+                <button
+                  key={child.id}
+                  type="button"
+                  onClick={() => setSelectedChildId(child.id)}
+                  className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold shrink-0 border transition-all ${
+                    selected
+                      ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618] border-transparent shadow-xs'
+                      : 'bg-white dark:bg-[#1A1C22] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-800'
+                  }`}
+                >
+                  {child.fullName} · <span className="opacity-75">{child.gradeNameAr}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Main Viewport */}
         <main className="flex-1 min-h-0 w-full px-3 sm:px-5 lg:px-6 pt-3 pb-20 lg:pb-4 flex flex-col overflow-y-auto lg:overflow-hidden">
           {!pwa.isOnline && (
             <div className="no-print shrink-0 mb-2.5 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
               <div className="font-semibold">
                 {locale === 'ar'
-                  ? 'وضع عدم الاتصال — يتم عرض آخر بيانات محفوظة محلياً (للقراءة فقط)'
-                  : 'Offline Mode — Showing last saved local data (read-only)'}
+                  ? 'وضع عدم الاتصال — يمكنك تسجيل الحضور والدرجات دون اتصال وستتم مزامنتها تلقائياً'
+                  : 'Offline Mode — Attendance & Grades saves are queued and synced automatically when online'}
               </div>
-              {lastSyncAt && (
-                <span className="text-[11px] opacity-80 tabular-nums">
-                  {locale === 'ar' ? 'آخر مزامنة:' : 'Last sync:'}{' '}
-                  {new Date(lastSyncAt).toLocaleString(locale === 'ar' ? 'ar-IQ' : 'en-US')}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {pendingOutboxCount > 0 && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/70 text-[11px] font-bold tabular-nums">
+                    {locale === 'ar' ? `بانتظار الرفع: ${pendingOutboxCount}` : `Pending: ${pendingOutboxCount}`}
+                  </span>
+                )}
+                {lastSyncAt && (
+                  <span className="text-[11px] opacity-80 tabular-nums">
+                    {locale === 'ar' ? 'آخر مزامنة:' : 'Last sync:'}{' '}
+                    {new Date(lastSyncAt).toLocaleString(locale === 'ar' ? 'ar-IQ' : 'en-US')}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {pwa.isOnline && pendingOutboxCount > 0 && (
+            <div className="no-print shrink-0 mb-2.5 px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900 dark:text-emerald-200">
+              <div className="font-semibold tabular-nums">
+                {locale === 'ar'
+                  ? `توجد ${pendingOutboxCount} عملية مسجلة دون اتصال بانتظار المزامنة`
+                  : `${pendingOutboxCount} offline operation(s) queued for upload`}
+              </div>
+              <button
+                type="button"
+                onClick={() => void syncNow()}
+                disabled={syncBusy}
+                className="h-8 px-3.5 rounded-full bg-[#161618] dark:bg-white dark:text-[#161618] text-white text-xs font-bold shrink-0 disabled:opacity-50"
+              >
+                {syncBusy
+                  ? locale === 'ar'
+                    ? 'جاري الرفع...'
+                    : 'Syncing...'
+                  : locale === 'ar'
+                    ? 'مزامنة الآن'
+                    : 'Sync Now'}
+              </button>
             </div>
           )}
 
@@ -780,6 +914,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+
+      <CommandPaletteModal navOptions={paletteNavOptions} />
     </div>
   );
 }

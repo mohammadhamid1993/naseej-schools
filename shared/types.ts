@@ -342,6 +342,9 @@ export interface Announcement {
   createdBy: number;
   createdByName?: string;
   createdAt: string;
+  readCount?: number;
+  targetCount?: number;
+  isReadByMe?: number;
 }
 
 export interface AdminMessage {

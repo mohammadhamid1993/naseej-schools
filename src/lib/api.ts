@@ -1,4 +1,4 @@
-import { getOfflineDataset, saveOfflineDataset } from './indexeddb';
+import { enqueueOutboxMutation, getOfflineDataset, saveOfflineDataset } from './indexeddb';
 import { resolveDeltaOfflineFallback } from './offlineFallback';
 
 let authToken: string | null = null;
@@ -166,6 +166,49 @@ export async function apiFetch<T = unknown>(
   }
 
   return (await res.text()) as unknown as T;
+}
+
+export async function apiMutateWithOutbox<T = unknown>(params: {
+  path: string;
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  idempotencyKey?: string;
+}): Promise<{ queued: boolean; data?: T }> {
+  const payload =
+    params.body && typeof params.body === 'object' && params.idempotencyKey
+      ? { ...(params.body as Record<string, unknown>), idempotencyKey: params.idempotencyKey }
+      : params.body;
+
+  const queueLocally = async () => {
+    if (!activeScopeKey) {
+      throw new ApiError('لا يمكن الحفظ دون اتصال قبل تسجيل الدخول.', 0, 'Offline scope missing');
+    }
+    await enqueueOutboxMutation({
+      scopeKey: activeScopeKey,
+      method: params.method,
+      path: params.path,
+      body: params.body,
+      idempotencyKey: params.idempotencyKey,
+    });
+    return { queued: true };
+  };
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return queueLocally();
+  }
+
+  try {
+    const data = await apiFetch<T>(params.path, {
+      method: params.method,
+      body: payload !== undefined ? JSON.stringify(payload) : undefined,
+    });
+    return { queued: false, data };
+  } catch (err) {
+    if (err instanceof ApiError && err.status > 0) {
+      throw err;
+    }
+    return queueLocally();
+  }
 }
 
 export type R2UploadCategory =

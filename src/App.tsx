@@ -21,6 +21,7 @@ import { GlobalSearchView } from './modules/admin/GlobalSearchView';
 import { SecurityAdminView } from './modules/admin/SecurityAdminView';
 import { PwaSettingsView } from './modules/app/PwaSettingsView';
 import { IOSInstallGuideModal } from './components/layout/IOSInstallGuideModal';
+import { Student360Modal } from './components/students/Student360Modal';
 
 function MainRouter() {
   const { user, activeNav, toast } = useApp();
@@ -85,7 +86,10 @@ function MainRouter() {
       {!user || user.mustChangePassword === 1 ? (
         <AuthView />
       ) : (
-        <AppShell>{renderSection()}</AppShell>
+        <>
+          <AppShell>{renderSection()}</AppShell>
+          <Student360Modal />
+        </>
       )}
       <IOSInstallGuideModal />
     </>

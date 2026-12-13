@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { hasPermission } from '../../../shared/permissions';
 import type { ExamType, Section, Student, StudentGrade, Subject } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
-import { apiFetch, ApiError } from '../../lib/api';
-import { EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
+import { apiFetch, ApiError, apiMutateWithOutbox } from '../../lib/api';
+import { Badge, EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
 
 interface TranscriptResponse {
   student: {
@@ -35,7 +35,16 @@ interface TranscriptResponse {
 }
 
 export function ExamsGradesView() {
-  const { user, activeYearId, linkedChildren, selectedChildId, setActiveNav, showToast } = useApp();
+  const {
+    user,
+    activeYearId,
+    linkedChildren,
+    selectedChildId,
+    setActiveNav,
+    openStudentOverview,
+    refreshStorageStats,
+    showToast,
+  } = useApp();
   const canEnter = user ? hasPermission(user.role, 'grades.enter') : false;
   const canApprove = user ? hasPermission(user.role, 'grades.approve') : false;
   const canManageStructure = user ? hasPermission(user.role, 'academics.manage_structure') : false;
@@ -50,11 +59,16 @@ export function ExamsGradesView() {
   const [subjectId, setSubjectId] = useState<number>(0);
   const [examTypeId, setExamTypeId] = useState<number>(0);
   const [scoreMap, setScoreMap] = useState<Record<number, string>>({});
+  const [serverScoreMap, setServerScoreMap] = useState<Record<number, string>>({});
+  const [hasDraft, setHasDraft] = useState(false);
   const [existingGrades, setExistingGrades] = useState<StudentGrade[]>([]);
+  const scoreInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const mobileScoreRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const [transcriptStudentId, setTranscriptStudentId] = useState<number>(0);
   const [transcript, setTranscript] = useState<TranscriptResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const [showAddExamType, setShowAddExamType] = useState(false);
   const [examForm, setExamForm] = useState({
@@ -64,6 +78,37 @@ export function ExamsGradesView() {
     weightPercent: 10,
     maxScore: 100,
   });
+
+  const draftKey =
+    canEnter && sectionId && subjectId && examTypeId
+      ? `naseej:draft:grades:${activeYearId}:${sectionId}:${subjectId}:${examTypeId}`
+      : '';
+
+  const persistDraft = useCallback(
+    (next: Record<number, string>) => {
+      if (!draftKey || typeof localStorage === 'undefined') return;
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(next));
+        setHasDraft(true);
+      } catch {
+        // Ignore storage error
+      }
+    },
+    [draftKey]
+  );
+
+  const clearDraft = useCallback(
+    (restoreServer = false) => {
+      if (draftKey && typeof localStorage !== 'undefined') {
+        localStorage.removeItem(draftKey);
+      }
+      setHasDraft(false);
+      if (restoreServer) {
+        setScoreMap(serverScoreMap);
+      }
+    },
+    [draftKey, serverScoreMap]
+  );
 
   const loadBase = useCallback(async () => {
     const [str, et] = await Promise.all([
@@ -95,7 +140,31 @@ export function ExamsGradesView() {
         const found = grRes.grades.find((g) => g.studentId === s.id);
         map[s.id] = found ? String(found.score) : '';
       }
-      setScoreMap(map);
+      setServerScoreMap(map);
+
+      let restoredDraft: Record<number, string> | null = null;
+      if (draftKey && typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(draftKey);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw) as Record<number, string>;
+            if (parsed && typeof parsed === 'object') {
+              restoredDraft = { ...map, ...parsed };
+            }
+          } catch {
+            // Ignore
+          }
+        }
+      }
+
+      if (restoredDraft) {
+        setScoreMap(restoredDraft);
+        setHasDraft(true);
+      } else {
+        setScoreMap(map);
+        setHasDraft(false);
+      }
+
       if (stuRes.students.length > 0 && !transcriptStudentId) {
         setTranscriptStudentId(stuRes.students[0].id);
       }
@@ -104,7 +173,7 @@ export function ExamsGradesView() {
     } finally {
       setLoading(false);
     }
-  }, [activeYearId, canEnter, examTypeId, sectionId, showToast, subjectId, transcriptStudentId]);
+  }, [activeYearId, canEnter, draftKey, examTypeId, sectionId, showToast, subjectId, transcriptStudentId]);
 
   const loadTranscript = useCallback(async () => {
     const targetId =
@@ -142,6 +211,36 @@ export function ExamsGradesView() {
     else setLoading(false);
   }, [tab, canEnter, loadEntryGrid, loadTranscript]);
 
+  function updateScore(studentId: number, val: string) {
+    setScoreMap((prev) => {
+      const next = { ...prev, [studentId]: val };
+      persistDraft(next);
+      return next;
+    });
+  }
+
+  function handleScoreKeyDown(
+    idx: number,
+    e: React.KeyboardEvent<HTMLInputElement>,
+    refs: React.MutableRefObject<Array<HTMLInputElement | null>>
+  ) {
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const target = refs.current[idx + 1];
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const target = refs.current[idx - 1];
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }
+  }
+
   async function handleSaveBulkGrades() {
     const entries = students
       .filter((s) => scoreMap[s.id] !== '' && scoreMap[s.id] !== undefined)
@@ -152,15 +251,27 @@ export function ExamsGradesView() {
       return;
     }
 
+    setSaving(true);
     try {
-      await apiFetch('/api/grades-sheet/bulk', {
+      const res = await apiMutateWithOutbox({
+        path: '/api/grades-sheet/bulk',
         method: 'POST',
-        body: JSON.stringify({ academicYearId: activeYearId, subjectId, examTypeId, entries }),
+        body: { academicYearId: activeYearId, subjectId, examTypeId, entries },
+        idempotencyKey: `grades-${activeYearId}-${sectionId}-${subjectId}-${examTypeId}`,
       });
-      await loadEntryGrid();
-      showToast('success', 'تم حفظ الدرجات بنجاح (بانتظار اعتماد الإدارة للظهور للطلاب)');
+      clearDraft(false);
+      await refreshStorageStats();
+      if (res.queued) {
+        setServerScoreMap(scoreMap);
+        showToast('success', 'تم حفظ الدرجات محلياً في طابور المزامنة وسيُرفع تلقائياً عند عودة الإنترنت');
+      } else {
+        await loadEntryGrid();
+        showToast('success', 'تم حفظ الدرجات بنجاح (بانتظار اعتماد الإدارة للظهور للطلاب)');
+      }
     } catch (err) {
       showToast('error', err instanceof ApiError ? err.message : 'تعذر حفظ الدرجات');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -202,7 +313,7 @@ export function ExamsGradesView() {
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
         title="الامتحانات والدرجات والنتائج"
-        subtitle="إدخال درجات جماعي وفق النظام العراقي المرن، احتساب المعدل والنجاح، واعتماد النتائج قبل النشر"
+        subtitle="إدخال سريع بالأسهم ومفتاح Enter مع حفظ مسودة تلقائي ودعم العمل دون اتصال"
         action={
           <div className="flex items-center gap-2">
             {canApprove && tab === 'entry' && (
@@ -313,6 +424,19 @@ export function ExamsGradesView() {
         )}
       </div>
 
+      {tab === 'entry' && canEnter && hasDraft && (
+        <div className="shrink-0 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+          <span className="font-semibold">مسودة درجات محفوظة محلياً لم تُرسل بعد</span>
+          <button
+            type="button"
+            onClick={() => clearDraft(true)}
+            className="text-xs font-bold underline hover:opacity-80"
+          >
+            استرجاع قيم الخادم
+          </button>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex-1 min-h-0">
           <LoadingSkeleton rows={5} />
@@ -322,33 +446,46 @@ export function ExamsGradesView() {
           <EmptyState title="لا يوجد طلاب في هذه الشعبة" />
         ) : (
           <div className="flex-1 min-h-0 flex flex-col gap-3">
-            <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
+            {/* Desktop Table */}
+            <div className="hidden md:block flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
                   <tr>
                     <th className="text-start py-3 px-4">الرقم المدرسي</th>
                     <th className="text-start py-3 px-4">اسم الطالب</th>
-                    <th className="text-start py-3 px-4">الدرجة</th>
+                    <th className="text-start py-3 px-4">الدرجة (Enter / الأسهم للتنقل)</th>
                     <th className="text-start py-3 px-4">الاعتماد</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {students.map((st) => {
+                  {students.map((st, idx) => {
                     const existing = existingGrades.find((g) => g.studentId === st.id);
                     const max = examTypes.find((e) => e.id === examTypeId)?.maxScore ?? 100;
                     return (
                       <tr key={st.id}>
                         <td className="py-3 px-4 font-mono text-xs tabular-nums">{st.schoolCode}</td>
-                        <td className="py-3 px-4 font-semibold">{st.fullName}</td>
+                        <td className="py-3 px-4 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => openStudentOverview(st.id)}
+                            className="hover:underline text-start"
+                          >
+                            {st.fullName}
+                          </button>
+                        </td>
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
                             <input
+                              ref={(el) => {
+                                scoreInputRefs.current[idx] = el;
+                              }}
                               type="number"
                               min={0}
                               max={max}
                               step="0.5"
                               value={scoreMap[st.id] ?? ''}
-                              onChange={(e) => setScoreMap((p) => ({ ...p, [st.id]: e.target.value }))}
+                              onChange={(e) => updateScore(st.id, e.target.value)}
+                              onKeyDown={(e) => handleScoreKeyDown(idx, e, scoreInputRefs)}
                               className="w-28 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums"
                             />
                             <span className="text-xs text-slate-400 tabular-nums">/ {max}</span>
@@ -369,44 +506,112 @@ export function ExamsGradesView() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Card Stack */}
+            <div className="md:hidden flex-1 min-h-0 overflow-y-auto space-y-2.5">
+              {students.map((st, idx) => {
+                const existing = existingGrades.find((g) => g.studentId === st.id);
+                const max = examTypes.find((e) => e.id === examTypeId)?.maxScore ?? 100;
+                return (
+                  <div
+                    key={st.id}
+                    className="p-3.5 rounded-[20px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 space-y-2 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openStudentOverview(st.id)}
+                        className="text-sm font-bold text-start truncate hover:underline"
+                      >
+                        {st.fullName}
+                      </button>
+                      <Badge tone={existing?.isApproved ? 'green' : existing ? 'amber' : 'neutral'}>
+                        {existing?.isApproved ? 'معتمد' : existing ? 'قيد الاعتماد' : 'جديد'}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[11px] font-mono tabular-nums text-slate-400">{st.schoolCode}</span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={(el) => {
+                            mobileScoreRefs.current[idx] = el;
+                          }}
+                          type="number"
+                          min={0}
+                          max={max}
+                          step="0.5"
+                          value={scoreMap[st.id] ?? ''}
+                          onChange={(e) => updateScore(st.id, e.target.value)}
+                          onKeyDown={(e) => handleScoreKeyDown(idx, e, mobileScoreRefs)}
+                          placeholder="الدرجة"
+                          className="w-24 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F7F7F5] dark:bg-slate-950 text-sm font-bold tabular-nums text-center"
+                        />
+                        <span className="text-xs text-slate-400 tabular-nums">/ {max}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
             <div className="shrink-0 flex justify-end">
               <button
                 type="button"
+                disabled={saving}
                 onClick={handleSaveBulkGrades}
-                className="px-6 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-2 rounded-full bg-[#161618] hover:bg-black dark:bg-white dark:text-[#161618] text-white text-sm font-bold disabled:opacity-60"
               >
-                حفظ درجات الجدول
+                {saving ? 'جاري الحفظ...' : 'حفظ درجات الجدول'}
               </button>
             </div>
           </div>
         )
       ) : tab === 'settings' && canManageStructure ? (
-        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
-              <tr>
-                <th className="text-start py-3 px-4">نوع الامتحان</th>
-                <th className="text-start py-3 px-4">التصنيف</th>
-                <th className="text-end py-3 px-4">الوزن النسبي (%)</th>
-                <th className="text-end py-3 px-4">الدرجة العظمى</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {examTypes.map((et) => (
-                <tr key={et.id}>
-                  <td className="py-3 px-4 font-semibold">{et.nameAr}</td>
-                  <td className="py-3 px-4 text-xs">{et.category}</td>
-                  <td className="py-3 px-4 text-end tabular-nums">{et.weightPercent}%</td>
-                  <td className="py-3 px-4 text-end tabular-nums">{et.maxScore}</td>
+        <>
+          <div className="hidden md:block flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+                <tr>
+                  <th className="text-start py-3 px-4">نوع الامتحان</th>
+                  <th className="text-start py-3 px-4">التصنيف</th>
+                  <th className="text-end py-3 px-4">الوزن النسبي (%)</th>
+                  <th className="text-end py-3 px-4">الدرجة العظمى</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {examTypes.map((et) => (
+                  <tr key={et.id}>
+                    <td className="py-3 px-4 font-semibold">{et.nameAr}</td>
+                    <td className="py-3 px-4 text-xs">{et.category}</td>
+                    <td className="py-3 px-4 text-end tabular-nums">{et.weightPercent}%</td>
+                    <td className="py-3 px-4 text-end tabular-nums">{et.maxScore}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="md:hidden flex-1 min-h-0 overflow-y-auto space-y-2">
+            {examTypes.map((et) => (
+              <div
+                key={et.id}
+                className="p-3.5 rounded-[18px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-xs"
+              >
+                <div>
+                  <div className="font-bold">{et.nameAr}</div>
+                  <div className="text-[11px] text-slate-400">{et.category}</div>
+                </div>
+                <div className="text-end tabular-nums">
+                  <div className="font-bold">{et.weightPercent}%</div>
+                  <div className="text-[11px] text-slate-400">من {et.maxScore}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col gap-3">
           {canEnter && students.length > 0 && (
-            <div className="shrink-0 flex items-center gap-3">
+            <div className="shrink-0 flex flex-wrap items-center gap-2.5">
               <select
                 value={transcriptStudentId}
                 onChange={(e) => setTranscriptStudentId(Number(e.target.value))}
@@ -436,7 +641,7 @@ export function ExamsGradesView() {
               description="تظهر النتائج للطلاب وأولياء الأمور فور اعتمادها رسمياً من إدارة المدرسة."
             />
           ) : (
-            <div className="flex-1 min-h-0 flex flex-col gap-4 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-5 shadow-xs">
+            <div className="flex-1 min-h-0 flex flex-col gap-4 bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] p-4 sm:p-5 shadow-xs">
               <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h2 className="text-lg font-bold">{transcript.student.fullName}</h2>
@@ -458,7 +663,7 @@ export function ExamsGradesView() {
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[200px] lg:min-h-0 overflow-auto">
+              <div className="hidden md:block flex-1 min-h-[200px] lg:min-h-0 overflow-auto">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
                     <tr>
@@ -493,6 +698,31 @@ export function ExamsGradesView() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="md:hidden flex-1 min-h-0 overflow-y-auto space-y-2">
+                {transcript.subjects.map((sub) => (
+                  <div
+                    key={sub.subjectId}
+                    className="p-3 rounded-2xl bg-[#F7F7F5] dark:bg-[#111216] text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-sm">{sub.subjectNameAr}</span>
+                      {sub.exams.length === 0 ? (
+                        <span className="text-slate-400">—</span>
+                      ) : (
+                        <Badge tone={sub.passed ? 'green' : 'red'}>
+                          {sub.passed ? 'ناجح' : 'راسب'} · {sub.weightedScore}/{sub.maxScore}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500 tabular-nums">
+                      {sub.exams.length === 0
+                        ? 'لا توجد درجات معتمدة'
+                        : sub.exams.map((ex) => `${ex.examNameAr}: ${ex.score}/${ex.maxScore}`).join(' · ')}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

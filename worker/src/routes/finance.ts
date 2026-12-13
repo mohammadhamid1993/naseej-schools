@@ -600,5 +600,74 @@ export async function handleFinanceRoutes(
     });
   }
 
+  // 7. In-App & Web Push Overdue Tuition Reminders (Strictly internal, NO WhatsApp)
+  if (path === '/api/finance/tuition-reminders' && method === 'POST') {
+    const err = requirePermission(user, 'finance.manage');
+    if (err) return err;
+
+    const body = (await request.json().catch(() => null)) as {
+      academicYearId?: number;
+      studentIds?: number[];
+    } | null;
+
+    const yearId = Number(body?.academicYearId || 1);
+    const filterIds = Array.isArray(body?.studentIds) && body.studentIds.length > 0 ? body.studentIds : null;
+
+    let sql = `
+      SELECT tp.student_id as studentId, s.full_name as studentName,
+             (tp.total_amount - tp.discount_amount) as netAmount,
+             COALESCE((
+               SELECT SUM(fl.amount) FROM financial_ledger fl
+               WHERE fl.student_id = tp.student_id AND fl.academic_year_id = tp.academic_year_id
+                 AND fl.entry_type = 'tuition_payment' AND fl.status = 'approved'
+             ), 0) as paidAmount
+      FROM tuition_plans tp
+      JOIN students s ON s.id = tp.student_id
+      WHERE tp.academic_year_id = ? AND s.status = 'active'
+    `;
+    const bindings: unknown[] = [yearId];
+    if (filterIds) {
+      sql += ` AND tp.student_id IN (${filterIds.map(() => '?').join(',')})`;
+      bindings.push(...filterIds);
+    }
+
+    const rows = await env.DB.prepare(sql).bind(...bindings).all<{
+      studentId: number;
+      studentName: string;
+      netAmount: number;
+      paidAmount: number;
+    }>();
+
+    const overdue = rows.results.filter((r) => r.netAmount - r.paidAmount > 0);
+    let notifiedStudents = 0;
+
+    for (const r of overdue) {
+      const remaining = Math.max(0, r.netAmount - r.paidAmount);
+      await notifyStudentAndParents(
+        env,
+        r.studentId,
+        'finance',
+        `تذكير بسداد القسط الدراسي · ${r.studentName}`,
+        `المبلغ المتبقي من القسط الدراسي للسنة الحالية هو ${remaining.toLocaleString()} د.ع. يرجى مراجعة الحسابات لتسديد المستحق.`,
+        'tuition_plan',
+        r.studentId,
+        ctx.execCtx
+      );
+      notifiedStudents++;
+    }
+
+    await writeAuditLog(env.DB, {
+      userId: user!.id,
+      userName: user!.fullName,
+      userRole: user!.role,
+      action: 'SEND_INAPP_TUITION_REMINDERS',
+      entityType: 'tuition_plans',
+      entityId: String(yearId),
+      newValue: { notifiedStudents },
+    });
+
+    return jsonResponse({ ok: true, notifiedStudents });
+  }
+
   return null;
 }

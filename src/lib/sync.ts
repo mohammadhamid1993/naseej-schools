@@ -67,6 +67,7 @@ export interface SyncResult {
   ok: boolean;
   status: SyncStatus;
   syncedAt?: string;
+  flushedCount?: number;
 }
 
 let syncInFlight: Promise<SyncResult> | null = null;
@@ -133,7 +134,7 @@ export async function runDeltaSync(params: {
       return { ok: false, status: 'deferred_saver' as const };
     }
 
-    await flushOfflineOutbox(params.scopeKey);
+    const outboxRes = await flushOfflineOutbox(params.scopeKey);
 
     const prevMeta = await getSyncMeta(params.scopeKey);
     const sameYear = prevMeta?.activeYearId === params.academicYearId;
@@ -163,11 +164,11 @@ export async function runDeltaSync(params: {
         syncEtag: etag,
         activeYearId: params.academicYearId,
       });
-      return { ok: true, status: 'not_modified' as const, syncedAt: nowIso };
+      return { ok: true, status: 'not_modified' as const, syncedAt: nowIso, flushedCount: outboxRes.flushed };
     }
 
     if (!res.ok) {
-      return { ok: false, status: 'error' as const };
+      return { ok: false, status: 'error' as const, flushedCount: outboxRes.flushed };
     }
 
     const nextEtag = res.headers.get('ETag');
@@ -217,7 +218,7 @@ export async function runDeltaSync(params: {
 
     await pruneCachedEndpoints(params.scopeKey, false);
 
-    return { ok: true, status: 'synced' as const, syncedAt: nowIso };
+    return { ok: true, status: 'synced' as const, syncedAt: nowIso, flushedCount: outboxRes.flushed };
   })();
 
   syncInFlight = task.finally(() => {

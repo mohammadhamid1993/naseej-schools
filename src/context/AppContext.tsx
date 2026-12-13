@@ -80,9 +80,13 @@ interface AppContextValue {
   syncBusy: boolean;
   storageStats: OfflineStorageStats | null;
   pwa: ReturnType<typeof usePWA>;
+  studentOverviewId: number | null;
+  commandPaletteOpen: boolean;
   setActiveNav: (nav: NavSection) => void;
   setActiveYearId: (id: number) => void;
   setSelectedChildId: (id: number | null) => void;
+  openStudentOverview: (studentId: number | null) => void;
+  setCommandPaletteOpen: (open: boolean) => void;
   toggleLocale: () => void;
   toggleTheme: () => void;
   showToast: (type: 'success' | 'error', message: string) => void;
@@ -118,6 +122,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [syncBusy, setSyncBusy] = useState(false);
   const [storageStats, setStorageStats] = useState<OfflineStorageStats | null>(null);
   const [scopeKey, setScopeKey] = useState<string | null>(null);
+  const [studentOverviewId, setStudentOverviewId] = useState<number | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -160,7 +166,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const runSyncInternal = useCallback(
     async (targetScope: string, yearId: number, forceFull = false, isBackground = false) => {
-      if (!targetScope) return;
+      if (!targetScope) return 0;
       setSyncBusy(true);
       try {
         const res = await runDeltaSync({
@@ -173,6 +179,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setLastSyncAt(res.syncedAt);
         }
         await refreshStorageStats(targetScope);
+        return res.flushedCount ?? 0;
       } finally {
         setSyncBusy(false);
       }
@@ -187,9 +194,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         showToast('error', locale === 'ar' ? 'لا يوجد اتصال بالإنترنت للمزامنة الآن.' : 'No internet connection to sync now.');
         return;
       }
-      await runSyncInternal(scopeKey, activeYearId, forceFull, false);
+      const flushed = await runSyncInternal(scopeKey, activeYearId, forceFull, false);
       await refreshNotificationsCount();
-      showToast('success', locale === 'ar' ? 'تمت مزامنة البيانات بنجاح.' : 'Data synced successfully.');
+      showToast(
+        'success',
+        flushed > 0
+          ? locale === 'ar'
+            ? `تمت مزامنة البيانات ورفع ${flushed} عملية معلقة بنجاح.`
+            : `Synced data and uploaded ${flushed} queued change(s).`
+          : locale === 'ar'
+            ? 'تمت مزامنة البيانات بنجاح.'
+            : 'Data synced successfully.'
+      );
     },
     [scopeKey, activeYearId, runSyncInternal, refreshNotificationsCount, showToast, locale]
   );
@@ -343,10 +359,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Auto-sync when connectivity returns
   useEffect(() => {
     if (pwa.isOnline && user && scopeKey && getAuthToken()) {
-      void runSyncInternal(scopeKey, activeYearId, false, true);
+      void runSyncInternal(scopeKey, activeYearId, false, true).then((flushed) => {
+        if (flushed > 0) {
+          showToast(
+            'success',
+            locale === 'ar'
+              ? `عاد الاتصال — تم رفع ${flushed} عملية مسجلة دون إنترنت.`
+              : `Back online — synced ${flushed} offline change(s).`
+          );
+        }
+      });
       void refreshNotificationsCount();
     }
-  }, [pwa.isOnline, user, scopeKey, activeYearId, runSyncInternal, refreshNotificationsCount]);
+  }, [pwa.isOnline, user, scopeKey, activeYearId, runSyncInternal, refreshNotificationsCount, showToast, locale]);
 
   // Handle Service Worker deep-link navigation & real-time badge refresh messages
   useEffect(() => {
@@ -413,6 +438,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const isOfflineReadOnly = !pwa.isOnline || !getAuthToken();
 
+  const openStudentOverview = useCallback((studentId: number | null) => {
+    setStudentOverviewId(studentId);
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -432,9 +461,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         syncBusy,
         storageStats,
         pwa,
+        studentOverviewId,
+        commandPaletteOpen,
         setActiveNav,
         setActiveYearId,
         setSelectedChildId,
+        openStudentOverview,
+        setCommandPaletteOpen,
         toggleLocale,
         toggleTheme,
         showToast,

@@ -4,24 +4,10 @@ import { hasPermission } from '../../../shared/permissions';
 import type { GradeLevel, Section, Stage, Student } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError, uploadFileToR2 } from '../../lib/api';
-import { EmptyState, LoadingSkeleton, Modal, ProtectedImage, SectionHeader } from '../../components/ui/Primitives';
-
-interface StudentDetailResponse {
-  student: Student;
-  academicHistory: Array<{
-    id: number;
-    academicYearName: string;
-    stageNameAr: string;
-    gradeNameAr: string;
-    sectionName: string;
-    enrollmentStatus: string;
-    finalAverage: number | null;
-  }>;
-  parents: Array<{ parentId: number; parentName: string; parentPhone: string; relationship: string }>;
-}
+import { Badge, EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
 
 export function StudentsView() {
-  const { user, activeYearId, showToast } = useApp();
+  const { user, activeYearId, openStudentOverview, showToast } = useApp();
   const canManage = user ? hasPermission(user.role, 'students.manage') : false;
 
   const [students, setStudents] = useState<Student[]>([]);
@@ -58,8 +44,7 @@ export function StudentsView() {
     relationship: 'الأب',
   });
 
-  // Detail & Transfer Modal
-  const [detail, setDetail] = useState<StudentDetailResponse | null>(null);
+  // Transfer Modal
   const [transferStudent, setTransferStudent] = useState<Student | null>(null);
   const [transferForm, setTransferForm] = useState({
     stageId: 1,
@@ -146,15 +131,6 @@ export function StudentsView() {
     }
   }
 
-  async function openDetail(id: number) {
-    try {
-      const res = await apiFetch<StudentDetailResponse>(`/api/students/${id}`);
-      setDetail(res);
-    } catch (err) {
-      showToast('error', err instanceof ApiError ? err.message : 'تعذر فتح الملف');
-    }
-  }
-
   async function handleTransfer(e: React.FormEvent) {
     e.preventDefault();
     if (!transferStudent) return;
@@ -238,42 +214,101 @@ export function StudentsView() {
           }
         />
       ) : (
-        <div className="flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
-              <tr>
-                <th className="text-start py-3 px-4">الرقم المدرسي</th>
-                <th className="text-start py-3 px-4">اسم الطالب</th>
-                <th className="text-start py-3 px-4">الصف والشعبة</th>
-                <th className="text-start py-3 px-4">ولي الأمر</th>
-                <th className="text-start py-3 px-4">الحالة الصحية</th>
-                <th className="text-start py-3 px-4">الحالة</th>
-                <th className="text-end py-3 px-4">الإجراءات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {students.map((st) => (
-                <tr key={st.id} className="hover:bg-[#F7F7F5]/60 dark:hover:bg-slate-800/40">
-                  <td className="py-3 px-4 font-mono text-xs tabular-nums">{st.schoolCode}</td>
-                  <td className="py-3 px-4 font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => openDetail(st.id)}
-                      className="text-[#1A1C22] dark:text-slate-100 hover:underline text-start"
-                    >
-                      {st.fullName}
-                    </button>
-                  </td>
-                  <td className="py-3 px-4 text-xs">
-                    {st.gradeNameAr} — شعبة {st.sectionName}
-                  </td>
-                  <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
-                    {st.parentNames || '—'} {st.parentPhones ? `· ${st.parentPhones}` : ''}
-                  </td>
-                  <td className="py-3 px-4 text-xs">
-                    {st.healthStatus} {st.allergies && st.allergies !== 'لا يوجد' ? `(حساسية: ${st.allergies})` : ''}
-                  </td>
-                  <td className="py-3 px-4 text-xs font-medium">
+        <>
+          <div className="hidden md:block flex-1 min-h-[240px] lg:min-h-0 overflow-auto bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 rounded-[22px] shadow-xs">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-[#F7F7F5] dark:bg-[#111216] border-b border-slate-200/70 dark:border-slate-800 text-xs text-slate-500">
+                <tr>
+                  <th className="text-start py-3 px-4">الرقم المدرسي</th>
+                  <th className="text-start py-3 px-4">اسم الطالب</th>
+                  <th className="text-start py-3 px-4">الصف والشعبة</th>
+                  <th className="text-start py-3 px-4">ولي الأمر</th>
+                  <th className="text-start py-3 px-4">الحالة الصحية</th>
+                  <th className="text-start py-3 px-4">الحالة</th>
+                  <th className="text-end py-3 px-4">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {students.map((st) => (
+                  <tr key={st.id} className="hover:bg-[#F7F7F5]/60 dark:hover:bg-slate-800/40">
+                    <td className="py-3 px-4 font-mono text-xs tabular-nums">{st.schoolCode}</td>
+                    <td className="py-3 px-4 font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => openStudentOverview(st.id)}
+                        className="text-[#1A1C22] dark:text-slate-100 hover:underline text-start"
+                      >
+                        {st.fullName}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-xs">
+                      {st.gradeNameAr} — شعبة {st.sectionName}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
+                      {st.parentNames || '—'} {st.parentPhones ? `· ${st.parentPhones}` : ''}
+                    </td>
+                    <td className="py-3 px-4 text-xs">
+                      {st.healthStatus} {st.allergies && st.allergies !== 'لا يوجد' ? `(حساسية: ${st.allergies})` : ''}
+                    </td>
+                    <td className="py-3 px-4 text-xs font-medium">
+                      {st.status === 'active'
+                        ? 'مستمر'
+                        : st.status === 'transferred'
+                          ? 'منقول'
+                          : st.status === 'graduated'
+                            ? 'متخرج'
+                            : 'موقوف'}
+                    </td>
+                    <td className="py-3 px-4 text-end">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openStudentOverview(st.id)}
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-200 hover:underline"
+                        >
+                          ملف 360°
+                        </button>
+                        {canManage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTransferStudent(st);
+                              setTransferForm({
+                                stageId: st.stageId,
+                                gradeId: st.gradeId,
+                                sectionId: st.sectionId,
+                                status: st.status,
+                                notes: '',
+                              });
+                            }}
+                            className="text-xs text-teal-800 dark:text-teal-400 hover:underline"
+                          >
+                            نقل
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="md:hidden flex-1 min-h-0 overflow-y-auto space-y-2.5">
+            {students.map((st) => (
+              <div
+                key={st.id}
+                className="p-3.5 rounded-[20px] bg-white dark:bg-[#1A1C22] border border-slate-200/70 dark:border-slate-800 text-xs space-y-2 shadow-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openStudentOverview(st.id)}
+                    className="text-sm font-bold text-start truncate hover:underline"
+                  >
+                    {st.fullName}
+                  </button>
+                  <Badge tone={st.status === 'active' ? 'green' : 'amber'}>
                     {st.status === 'active'
                       ? 'مستمر'
                       : st.status === 'transferred'
@@ -281,41 +316,49 @@ export function StudentsView() {
                         : st.status === 'graduated'
                           ? 'متخرج'
                           : 'موقوف'}
-                  </td>
-                  <td className="py-3 px-4 text-end">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openDetail(st.id)}
-                        className="text-xs text-slate-600 dark:text-slate-300 hover:underline"
-                      >
-                        الملف
-                      </button>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTransferStudent(st);
-                            setTransferForm({
-                              stageId: st.stageId,
-                              gradeId: st.gradeId,
-                              sectionId: st.sectionId,
-                              status: st.status,
-                              notes: '',
-                            });
-                          }}
-                          className="text-xs text-teal-800 dark:text-teal-400 hover:underline"
-                        >
-                          نقل
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>
+                    {st.gradeNameAr} — شعبة {st.sectionName}
+                  </span>
+                  <span className="font-mono tabular-nums">{st.schoolCode}</span>
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  {st.parentNames ? `ولي الأمر: ${st.parentNames}` : 'لا يوجد ولي أمر مرتبط'}{' '}
+                  {st.parentPhones ? `· ${st.parentPhones}` : ''}
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => openStudentOverview(st.id)}
+                    className="min-h-[36px] px-3.5 rounded-full bg-[#161618] dark:bg-white text-white dark:text-[#161618] text-xs font-bold"
+                  >
+                    ملف 360°
+                  </button>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTransferStudent(st);
+                        setTransferForm({
+                          stageId: st.stageId,
+                          gradeId: st.gradeId,
+                          sectionId: st.sectionId,
+                          status: st.status,
+                          notes: '',
+                        });
+                      }}
+                      className="min-h-[36px] px-3.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                    >
+                      نقل / تعديل
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Create Student Modal */}
@@ -520,96 +563,6 @@ export function StudentsView() {
             حفظ ملف الطالب
           </button>
         </form>
-      </Modal>
-
-      {/* Student Profile Detail Modal */}
-      <Modal
-        open={Boolean(detail)}
-        onClose={() => setDetail(null)}
-        title={detail ? `ملف الطالب · ${detail.student.fullName}` : ''}
-        maxWidth="max-w-2xl"
-      >
-        {detail && (
-          <div className="space-y-5 text-sm">
-            <div className="flex items-start gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-              <ProtectedImage
-                src={detail.student.photoUrl}
-                alt={detail.student.fullName}
-                className="w-20 h-20 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                fallback={
-                  <div className="w-20 h-20 rounded-md bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 text-xl font-bold shrink-0">
-                    {detail.student.fullName.trim().charAt(0)}
-                  </div>
-                }
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-                <div>
-                  <span className="text-xs text-slate-500">الرقم المدرسي:</span>{' '}
-                  <strong className="font-mono tabular-nums">{detail.student.schoolCode}</strong>
-                </div>
-                <div>
-                  <span className="text-xs text-slate-500">الحالة الصحية:</span>{' '}
-                  <strong>{detail.student.healthStatus}</strong>
-                </div>
-                <div>
-                  <span className="text-xs text-slate-500">الحساسية:</span>{' '}
-                  <strong>{detail.student.allergies}</strong>
-                </div>
-                <div>
-                  <span className="text-xs text-slate-500">طوارئ:</span>{' '}
-                  <strong>
-                    {detail.student.emergencyContactName} ({detail.student.emergencyContactPhone || '—'})
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-bold text-slate-500 mb-2">أولياء الأمور المرتبطون</h3>
-              {detail.parents.length === 0 ? (
-                <p className="text-xs text-slate-400">لا يوجد ولي أمر مرتبط</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {detail.parents.map((p) => (
-                    <div key={p.parentId} className="text-xs">
-                      {p.parentName} ({p.relationship}) · <span className="tabular-nums">{p.parentPhone}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <h3 className="text-xs font-bold text-slate-500 mb-2">السجل الدراسي لجميع السنوات</h3>
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-950">
-                    <tr>
-                      <th className="text-start py-2 px-3">السنة</th>
-                      <th className="text-start py-2 px-3">الصف والشعبة</th>
-                      <th className="text-start py-2 px-3">الحالة</th>
-                      <th className="text-end py-2 px-3">المعدل</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {detail.academicHistory.map((h) => (
-                      <tr key={h.id}>
-                        <td className="py-2 px-3 tabular-nums font-medium">{h.academicYearName}</td>
-                        <td className="py-2 px-3">
-                          {h.gradeNameAr} - {h.sectionName}
-                        </td>
-                        <td className="py-2 px-3">{h.enrollmentStatus}</td>
-                        <td className="py-2 px-3 text-end tabular-nums">
-                          {h.finalAverage !== null ? `${h.finalAverage}%` : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
       </Modal>
 
       {/* Transfer Student Modal */}

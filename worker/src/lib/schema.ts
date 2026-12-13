@@ -35,6 +35,7 @@ const REQUIRED_TABLES = [
   'backups',
   'push_subscriptions',
   'push_delivery_dedupe',
+  'announcement_reads',
 ] as const;
 
 const CREATE_TABLE_STATEMENTS: string[] = [
@@ -432,6 +433,13 @@ const CREATE_TABLE_STATEMENTS: string[] = [
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS announcement_reads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    read_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(announcement_id, user_id)
+  )`,
 ];
 
 const INDEX_STATEMENTS: string[] = [
@@ -468,6 +476,8 @@ const INDEX_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_announcements_year_created ON announcements(academic_year_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_homeworks_year_created ON homeworks(academic_year_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_ann_reads_ann ON announcement_reads(announcement_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_ann_reads_user ON announcement_reads(user_id)`,
 ];
 
 const SEED_STATEMENTS: string[] = [

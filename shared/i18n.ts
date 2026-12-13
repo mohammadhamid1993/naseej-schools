@@ -23,6 +23,12 @@ export const DAYS_OF_WEEK = [
   { value: 4, ar: 'الخميس', en: 'Thursday' },
 ];
 
+export const ATTENDANCE_STATUS_LABELS: Record<'present' | 'absent' | 'late', { ar: string; en: string }> = {
+  present: { ar: 'حاضر', en: 'Present' },
+  absent: { ar: 'غائب', en: 'Absent' },
+  late: { ar: 'متأخر', en: 'Late' },
+};
+
 export const UI_TEXT = {
   ar: {
     brand: 'نسيج مدارس',

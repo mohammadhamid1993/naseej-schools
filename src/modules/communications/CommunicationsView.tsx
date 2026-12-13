@@ -4,10 +4,16 @@ import { hasPermission } from '../../../shared/permissions';
 import type { AdminMessage, Announcement, AuthUser, GradeLevel, Section, Stage } from '../../../shared/types';
 import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError, fetchProtectedBlobUrl, uploadFileToR2 } from '../../lib/api';
-import { EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
+import { Badge, EmptyState, LoadingSkeleton, Modal, SectionHeader } from '../../components/ui/Primitives';
+
+interface ReadsResponse {
+  announcement: { id: number; title: string; targetRole: string | null };
+  readers: Array<{ userId: number; fullName: string; role: AuthUser['role']; phone: string; readAt: string }>;
+  unread: Array<{ userId: number; fullName: string; role: AuthUser['role']; phone: string }>;
+}
 
 export function CommunicationsView() {
-  const { user, activeYearId, showToast } = useApp();
+  const { user, activeYearId, refreshNotificationsCount, showToast } = useApp();
   const canAnnounce = user ? hasPermission(user.role, 'communications.post_announcement') : false;
   const canMessage = user ? hasPermission(user.role, 'communications.send_admin_message') : false;
 
@@ -34,6 +40,9 @@ export function CommunicationsView() {
 
   const [showAddMsg, setShowAddMsg] = useState(false);
   const [msgForm, setMsgForm] = useState({ recipientUserId: 0, subject: '', body: '' });
+
+  const [readsModal, setReadsModal] = useState<ReadsResponse | null>(null);
+  const [readsTab, setReadsTab] = useState<'readers' | 'unread'>('readers');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -142,6 +151,37 @@ export function CommunicationsView() {
     a.click();
   }
 
+  async function handleAcknowledgeRead(annId: number) {
+    try {
+      await apiFetch(`/api/announcements/${annId}/read`, { method: 'POST' });
+      setAnnouncements((prev) =>
+        prev.map((item) =>
+          item.id === annId
+            ? {
+                ...item,
+                isReadByMe: 1,
+                readCount: item.isReadByMe ? item.readCount : (item.readCount ?? 0) + 1,
+              }
+            : item
+        )
+      );
+      await refreshNotificationsCount();
+      showToast('success', 'تم تسجيل اطلاعك على الإعلان');
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'تعذر تسجيل الاطلاع');
+    }
+  }
+
+  async function openReadsInspector(annId: number) {
+    try {
+      const res = await apiFetch<ReadsResponse>(`/api/announcements/${annId}/reads`);
+      setReadsTab('readers');
+      setReadsModal(res);
+    } catch (err) {
+      showToast('error', err instanceof ApiError ? err.message : 'تعذر جلب سجل القراءة');
+    }
+  }
+
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       <SectionHeader
@@ -215,22 +255,46 @@ export function CommunicationsView() {
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                   {a.body}
                 </p>
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                   <span>
                     بواسطة: {a.createdByName} · الفئة:{' '}
                     {a.targetRole && a.targetRole !== 'all'
                       ? ROLE_LABELS[a.targetRole]?.ar ?? a.targetRole
                       : 'الجميع'}
                   </span>
-                  {a.attachmentUrl && (
-                    <button
-                      type="button"
-                      onClick={() => openAttachment(a.attachmentUrl!, a.attachmentName)}
-                      className="text-teal-800 dark:text-teal-400 hover:underline"
-                    >
-                      {a.attachmentName || 'المرفق'}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {a.attachmentUrl && (
+                      <button
+                        type="button"
+                        onClick={() => openAttachment(a.attachmentUrl!, a.attachmentName)}
+                        className="text-teal-800 dark:text-teal-400 hover:underline font-semibold"
+                      >
+                        {a.attachmentName || 'المرفق'}
+                      </button>
+                    )}
+
+                    {canAnnounce && typeof a.readCount === 'number' && (
+                      <button
+                        type="button"
+                        onClick={() => openReadsInspector(a.id)}
+                        className="px-2.5 py-1 rounded-full bg-[#F7F7F5] dark:bg-[#111216] border border-slate-200 dark:border-slate-700 text-[11px] font-bold tabular-nums text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+                      >
+                        قرأه {a.readCount} / {a.targetCount ?? a.readCount}
+                      </button>
+                    )}
+
+                    {a.isReadByMe ? (
+                      <Badge tone="green">تم الاطلاع</Badge>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleAcknowledgeRead(a.id)}
+                        className="px-3 py-1 rounded-full bg-[#161618] dark:bg-white text-white dark:text-[#161618] text-[11px] font-bold"
+                      >
+                        تأكيد الاطلاع
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -367,6 +431,75 @@ export function CommunicationsView() {
             إرسال الرسالة
           </button>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(readsModal)}
+        onClose={() => setReadsModal(null)}
+        title={`سجل القراءة · ${readsModal?.announcement.title ?? ''}`}
+      >
+        {readsModal && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReadsTab('readers')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold ${
+                  readsTab === 'readers'
+                    ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618]'
+                    : 'bg-[#F7F7F5] dark:bg-[#111216] text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                تم الاطلاع ({readsModal.readers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setReadsTab('unread')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold ${
+                  readsTab === 'unread'
+                    ? 'bg-[#161618] text-white dark:bg-white dark:text-[#161618]'
+                    : 'bg-[#F7F7F5] dark:bg-[#111216] text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                لم يقرأ بعد ({readsModal.unread.length})
+              </button>
+            </div>
+
+            <div className="max-h-72 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800 border border-slate-200/70 dark:border-slate-800 rounded-2xl text-xs">
+              {readsTab === 'readers' ? (
+                readsModal.readers.length === 0 ? (
+                  <div className="p-6 text-center text-slate-400">لم يقرأ أحد الإعلان بعد</div>
+                ) : (
+                  readsModal.readers.map((r) => (
+                    <div key={r.userId} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold">{r.fullName}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {ROLE_LABELS[r.role]?.ar ?? r.role} · <span className="tabular-nums">{r.phone}</span>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-slate-400 tabular-nums">{r.readAt.slice(0, 16)}</span>
+                    </div>
+                  ))
+                )
+              ) : readsModal.unread.length === 0 ? (
+                <div className="p-6 text-center text-slate-400">جميع المستهدفين اطلعوا على الإعلان</div>
+              ) : (
+                readsModal.unread.map((u) => (
+                  <div key={u.userId} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold">{u.fullName}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {ROLE_LABELS[u.role]?.ar ?? u.role} · <span className="tabular-nums">{u.phone}</span>
+                      </div>
+                    </div>
+                    <Badge tone="amber">بانتظار القراءة</Badge>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
