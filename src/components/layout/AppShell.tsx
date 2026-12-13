@@ -356,7 +356,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-white/90 dark:bg-[#1A1C22]/95 backdrop-blur-md border-e border-slate-200/70 dark:border-slate-800 h-full">
         <div className="h-14 px-4 flex items-center gap-3 border-b border-slate-200/70 dark:border-slate-800 shrink-0">
           <img
-            src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
+            src={school?.logoUrl || '/assets/aistudio/______________________________0412d92a.png'}
             alt={schoolName}
             referrerPolicy="no-referrer"
             className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
@@ -442,7 +442,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="px-4 py-4 flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
-                  src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
+                  src={school?.logoUrl || '/assets/aistudio/______________________________0412d92a.png'}
                   alt={schoolName}
                   referrerPolicy="no-referrer"
                   className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"

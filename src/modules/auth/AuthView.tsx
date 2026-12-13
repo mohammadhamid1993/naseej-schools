@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { apiFetch, ApiError } from '../../lib/api';
 
 const HERO_IMG = '/src/assets/images/school_campus_hero_1797030464889.jpg';
-const CREST_IMG = '/src/assets/images/school_crest_logo_1797030465136.jpg';
+const CREST_IMG = '/assets/aistudio/______________________________0412d92a.png';
 
 const INPUT_CLASS =
   'w-full h-12 px-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-[#F7F7F5] dark:bg-[#111216] text-sm text-[#1A1C22] dark:text-slate-100 focus:outline-none focus:border-[#161618] dark:focus:border-white focus:bg-white dark:focus:bg-[#1A1C22] transition-colors';

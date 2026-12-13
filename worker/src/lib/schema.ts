@@ -49,7 +49,7 @@ const CREATE_TABLE_STATEMENTS: string[] = [
     email TEXT NOT NULL DEFAULT '',
     address TEXT NOT NULL DEFAULT '',
     city TEXT NOT NULL DEFAULT 'بغداد',
-    logo_url TEXT NOT NULL DEFAULT '/src/assets/images/school_crest_logo_1797030465136.jpg',
+    logo_url TEXT NOT NULL DEFAULT '/assets/aistudio/______________________________0412d92a.png',
     stamp_url TEXT NOT NULL DEFAULT '',
     signature_text TEXT NOT NULL DEFAULT '',
     currency TEXT NOT NULL DEFAULT 'IQD',

@@ -181,7 +181,7 @@ export function DocumentsView() {
           </div>
 
           <img
-            src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
+            src={school?.logoUrl || '/assets/aistudio/______________________________0412d92a.png'}
             alt={schoolNameAr}
             referrerPolicy="no-referrer"
             className="w-16 h-16 rounded-lg object-cover border border-slate-200"
@@ -304,7 +304,7 @@ export function DocumentsView() {
                   <div className="text-[11px] text-slate-500">بطاقة هوية طالب رسمية · {activeYearName}</div>
                 </div>
                 <img
-                  src={school?.logoUrl || '/src/assets/images/school_crest_logo_1797030465136.jpg'}
+                  src={school?.logoUrl || '/assets/aistudio/______________________________0412d92a.png'}
                   alt={schoolNameAr}
                   className="w-10 h-10 rounded-md object-cover"
                 />

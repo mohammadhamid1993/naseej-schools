@@ -53,6 +53,7 @@ try {
   if (!bkpCols.includes('is_encrypted')) {
     sqlite.exec(`ALTER TABLE backups ADD COLUMN is_encrypted INTEGER NOT NULL DEFAULT 0`);
   }
+  sqlite.exec(`UPDATE school_config SET logo_url = '/assets/aistudio/______________________________0412d92a.png' WHERE logo_url = '' OR logo_url LIKE '%school_crest_logo%' OR logo_url = '/src/assets/images/school_crest_logo_1797030465136.jpg'`);
 } catch {
   // Ignore if fresh DB already created full schema
 }
